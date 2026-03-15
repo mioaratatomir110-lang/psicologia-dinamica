@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Psychology Quiz</title>
+    <script>
+        function checkAnswers() {
+            var score = 0;
+            var totalQuestions = 3;
+
+            // Check answers
+            if (document.querySelector('input[name="q1"]:checked').value == "b") score++;
+            if (document.querySelector('input[name="q2"]:checked').value == "a") score++;
+            if (document.querySelector('input[name="q3"]:checked').value == "c") score++;
+
+            // Display results
+            var results = document.getElementById('results');
+            results.innerHTML = 'Your score: ' + score + '/' + totalQuestions;
+        }
+    </script>
+</head>
+<body>
+    <h1>Psychology Quiz</h1>
+    <form>
+        <h2>1. What is the study of behavior and mental processes?</h2>
+        <input type="radio" name="q1" value="a"> Sociology<br>
+        <input type="radio" name="q1" value="b"> Psychology<br>
+        <input type="radio" name="q1" value="c"> Anthropology<br>
+
+        <h2>2. Who is known as the father of psychoanalysis?</h2>
+        <input type="radio" name="q2" value="a"> Sigmund Freud<br>
+        <input type="radio" name="q2" value="b"> Carl Jung<br>
+        <input type="radio" name="q2" value="c"> B.F. Skinner<br>
+
+        <h2>3. What is cognitive dissonance?</h2>
+        <input type="radio" name="q3" value="a"> A state of mental discomfort<br>
+        <input type="radio" name="q3" value="b"> A type of personality<br>
+        <input type="radio" name="q3" value="c"> A learning process<br>
+
+        <button type="button" onclick="checkAnswers()">Submit</button>
+    </form>
+    <div id="results"></div>
+</body>
+</html>
