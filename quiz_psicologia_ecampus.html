@@ -1,45 +1,707 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="it">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Psychology Quiz</title>
-    <script>
-        function checkAnswers() {
-            var score = 0;
-            var totalQuestions = 3;
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Quiz Psicologia Dinamica — eCampus</title>
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: Arial, sans-serif; background: #f0f4f8; color: #1a1a2e; min-height: 100vh; }
+header { background: #1a3a5c; color: white; padding: 16px 24px; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; }
+header h1 { font-size: 18px; font-weight: 700; }
+header .sub { font-size: 12px; opacity: 0.75; }
+.container { max-width: 820px; margin: 0 auto; padding: 24px 16px; }
 
-            // Check answers
-            if (document.querySelector('input[name="q1"]:checked').value == "b") score++;
-            if (document.querySelector('input[name="q2"]:checked').value == "a") score++;
-            if (document.querySelector('input[name="q3"]:checked').value == "c") score++;
+/* HOME */
+.home-card { background: white; border-radius: 14px; padding: 28px; box-shadow: 0 2px 12px rgba(0,0,0,0.08); text-align: center; }
+.home-card h2 { font-size: 22px; color: #1a3a5c; margin-bottom: 8px; }
+.home-card p { color: #555; margin-bottom: 22px; line-height: 1.6; font-size: 14px; }
+.badge { display: inline-block; background: #e8f5ee; color: #1a7a3c; font-size: 12px; font-weight: 700; padding: 3px 10px; border-radius: 20px; margin-bottom: 16px; }
+.stats-row { display: flex; gap: 10px; justify-content: center; margin-bottom: 24px; flex-wrap: wrap; }
+.stat-box { background: #f0f4f8; border-radius: 10px; padding: 12px 18px; text-align: center; min-width: 100px; }
+.stat-box .num { font-size: 26px; font-weight: 700; color: #1a3a5c; }
+.stat-box .lbl { font-size: 11px; color: #888; margin-top: 2px; }
+.quiz-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 10px; margin-bottom: 20px; }
+.quiz-btn { background: #1a3a5c; color: white; border: none; border-radius: 10px; padding: 14px 10px; font-size: 14px; font-weight: 600; cursor: pointer; transition: background 0.2s; text-align: center; line-height: 1.4; }
+.quiz-btn:hover { background: #2a5a8c; }
+.quiz-btn .sub { font-size: 11px; font-weight: 400; opacity: 0.8; margin-top: 3px; }
+.btn-random { background: #cc6600; color: white; border: none; border-radius: 10px; padding: 13px 28px; font-size: 14px; font-weight: 700; cursor: pointer; transition: background 0.2s; }
+.btn-random:hover { background: #ee7700; }
 
-            // Display results
-            var results = document.getElementById('results');
-            results.innerHTML = 'Your score: ' + score + '/' + totalQuestions;
-        }
-    </script>
+/* QUIZ */
+.quiz-wrap { display: none; }
+.quiz-header { background: white; border-radius: 14px; padding: 14px 18px; margin-bottom: 14px; box-shadow: 0 2px 8px rgba(0,0,0,0.06); }
+.quiz-meta { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
+.quiz-name { font-size: 15px; font-weight: 700; color: #1a3a5c; }
+.quiz-score { font-size: 13px; color: #555; }
+.progress-bg { background: #e8edf2; border-radius: 8px; height: 7px; }
+.progress-fill { background: #1a3a5c; height: 7px; border-radius: 8px; transition: width 0.4s; }
+
+.question-card { background: white; border-radius: 14px; padding: 22px; box-shadow: 0 2px 8px rgba(0,0,0,0.06); margin-bottom: 14px; }
+.q-num { font-size: 11px; color: #999; margin-bottom: 6px; text-transform: uppercase; letter-spacing: 0.5px; }
+.q-text { font-size: 15px; font-weight: 600; line-height: 1.6; margin-bottom: 18px; color: #1a1a2e; }
+.options { display: flex; flex-direction: column; gap: 9px; }
+.opt { display: flex; align-items: flex-start; gap: 11px; padding: 11px 14px; border: 1.5px solid #d0d8e4; border-radius: 10px; cursor: pointer; transition: all 0.15s; background: white; text-align: left; width: 100%; font-size: 14px; line-height: 1.5; color: #1a1a2e; }
+.opt:hover:not(.disabled) { border-color: #1a3a5c; background: #f0f4f8; }
+.opt-letter { font-weight: 700; min-width: 20px; font-size: 12px; color: #999; flex-shrink: 0; margin-top: 1px; }
+.opt.correct { border-color: #1a7a3c; background: #e8f5ee; }
+.opt.correct .opt-letter { color: #1a7a3c; }
+.opt.correct .opt-text { color: #1a5c2e; font-weight: 600; }
+.opt.wrong { border-color: #cc2222; background: #fdeaea; }
+.opt.wrong .opt-letter { color: #cc2222; }
+.opt.wrong .opt-text { color: #aa1111; }
+.opt.disabled { cursor: default; }
+.opt.greyed { opacity: 0.42; }
+.feedback { margin-top: 12px; padding: 11px 14px; border-radius: 10px; font-size: 14px; font-weight: 600; }
+.feedback.ok { background: #e8f5ee; color: #1a5c2e; }
+.feedback.ko { background: #fdeaea; color: #aa1111; }
+
+.nav-row { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
+.btn-nav { background: white; border: 1.5px solid #d0d8e4; border-radius: 10px; padding: 9px 20px; font-size: 14px; font-weight: 600; cursor: pointer; color: #1a3a5c; transition: all 0.15s; }
+.btn-nav:hover { background: #f0f4f8; border-color: #1a3a5c; }
+.btn-nav:disabled { opacity: 0.3; cursor: default; }
+.btn-nav.primary { background: #1a3a5c; color: white; border-color: #1a3a5c; }
+.btn-nav.primary:hover { background: #2a5a8c; }
+
+/* RESULTS */
+.result-card { background: white; border-radius: 14px; padding: 32px; box-shadow: 0 2px 12px rgba(0,0,0,0.08); text-align: center; }
+.result-score { font-size: 54px; font-weight: 800; color: #1a3a5c; line-height: 1; }
+.result-label { font-size: 15px; color: #666; margin: 6px 0 20px; }
+.result-pct { font-size: 26px; font-weight: 700; margin-bottom: 6px; }
+.result-msg { font-size: 14px; color: #555; margin-bottom: 26px; }
+.result-btns { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
+.btn-result { border: none; border-radius: 10px; padding: 11px 24px; font-size: 14px; font-weight: 700; cursor: pointer; transition: background 0.2s; }
+.btn-result.primary { background: #1a3a5c; color: white; }
+.btn-result.primary:hover { background: #2a5a8c; }
+.btn-result.secondary { background: #e8edf2; color: #1a3a5c; }
+.btn-result.secondary:hover { background: #d0d8e4; }
+@media (max-width: 500px) {
+  .question-card { padding: 14px; }
+  .opt { padding: 9px 11px; }
+}
+</style>
 </head>
 <body>
-    <h1>Psychology Quiz</h1>
-    <form>
-        <h2>1. What is the study of behavior and mental processes?</h2>
-        <input type="radio" name="q1" value="a"> Sociology<br>
-        <input type="radio" name="q1" value="b"> Psychology<br>
-        <input type="radio" name="q1" value="c"> Anthropology<br>
+<header>
+  <h1>📚 Psicologia Dinamica — eCampus</h1>
+  <span class="sub" id="header-info">Scienze dell'Educazione e della Formazione</span>
+</header>
+<div class="container">
 
-        <h2>2. Who is known as the father of psychoanalysis?</h2>
-        <input type="radio" name="q2" value="a"> Sigmund Freud<br>
-        <input type="radio" name="q2" value="b"> Carl Jung<br>
-        <input type="radio" name="q2" value="c"> B.F. Skinner<br>
+<div id="home">
+  <div class="home-card">
+    <div class="badge">✓ Domande ufficiali eCampus</div>
+    <h2>Quiz Psicologia Dinamica</h2>
+    <p>Tutte le domande ufficiali eCampus con risposte corrette.<br>Scegli un gruppo da 60 domande oppure avvia una sessione casuale.</p>
+    <div class="stats-row">
+      <div class="stat-box"><div class="num" id="tot-dom">423</div><div class="lbl">Domande totali</div></div>
+      <div class="stat-box"><div class="num">7</div><div class="lbl">Gruppi fissi</div></div>
+      <div class="stat-box"><div class="num">60</div><div class="lbl">Domande per quiz</div></div>
+    </div>
+    <div class="quiz-grid" id="quiz-list"></div>
+    <button class="btn-random" onclick="startRandom()">🎲 Quiz casuale (60 domande)</button>
+  </div>
+</div>
 
-        <h2>3. What is cognitive dissonance?</h2>
-        <input type="radio" name="q3" value="a"> A state of mental discomfort<br>
-        <input type="radio" name="q3" value="b"> A type of personality<br>
-        <input type="radio" name="q3" value="c"> A learning process<br>
+<div class="quiz-wrap" id="quiz-wrap">
+  <div class="quiz-header">
+    <div class="quiz-meta">
+      <span class="quiz-name" id="quiz-title"></span>
+      <span class="quiz-score" id="quiz-score-top"></span>
+    </div>
+    <div class="progress-bg"><div class="progress-fill" id="prog-fill" style="width:0%"></div></div>
+  </div>
+  <div class="question-card">
+    <div class="q-num" id="q-num"></div>
+    <div class="q-text" id="q-text"></div>
+    <div class="options" id="options"></div>
+    <div id="feedback"></div>
+  </div>
+  <div class="nav-row">
+    <button class="btn-nav" id="btn-prev" onclick="navigate(-1)">← Precedente</button>
+    <button class="btn-nav" id="btn-home" onclick="goHome()">🏠 Home</button>
+    <button class="btn-nav primary" id="btn-next" onclick="navigate(1)" disabled>Successiva →</button>
+  </div>
+</div>
 
-        <button type="button" onclick="checkAnswers()">Submit</button>
-    </form>
-    <div id="results"></div>
+<div id="results" style="display:none">
+  <div class="result-card">
+    <div class="result-score" id="res-score"></div>
+    <div class="result-label">risposte corrette</div>
+    <div class="result-pct" id="res-pct"></div>
+    <div class="result-msg" id="res-msg"></div>
+    <div class="result-btns">
+      <button class="btn-result primary" onclick="restartQuiz()">🔄 Riprova</button>
+      <button class="btn-result secondary" onclick="goHome()">🏠 Home</button>
+    </div>
+  </div>
+</div>
+
+</div>
+<script>
+// =====================================================================
+// BANCA DOMANDE UFFICIALI ECAMPUS — 423 DOMANDE
+// =====================================================================
+const ALL = [
+// ── GRUPPO 1 ──
+{q:"Secondo Freud il transfert è:",a:"la traslazione affettiva che il paziente effettua sulla figura dell'analista come se fosse una figura significativa del suo ambiente",d:["le emozioni che il paziente prova per l'analista","la traslazione affettiva che l'analista effettua sul paziente","la proiezione che il paziente effettua sulla figura dell'analista come se fosse una figura significativa del suo ambiente"]},
+{q:"Secondo Freud il controtransfert è:",a:"il transfert dell'analista nei confronti del paziente e la risposta dell'analista al transfert del paziente",d:["il transfert dell'analista nei confronti del paziente","il transfert del paziente nei confronti dell'analista e la risposta dell'analista al transfert del paziente","la risposta dell'analista al transfert del paziente"]},
+{q:"Quali sono i principi di base della psicologia dinamica secondo Gabbard?",a:"Il valore unico dell'esperienza soggettiva; l'inconscio; il determinismo psichico; il passato è il prologo; transfert; controtransfert; resistenza",d:["il valore condiviso dell'esperienza; il determinismo psichico; il passato è il prologo; transfert; controtransfert; resistenza","Il valore unico dell'esperienza soggettiva; l'inconscio; il determinismo psichico; il passato è il prologo; transfert; controtransfert; resilienza","Il valore unico dell'esperienza soggettiva; l'inconscio; il determinismo psichico; il presente è il prologo; transfert; controtransfert; resilienza"]},
+{q:"Il principio che il passato sia il prologo del presente comporta che:",a:"il processo evolutivo è visto come un'interazione attiva tra tratti ereditari e fattori ambientali",d:["il processo evolutivo è visto come un'interazione attiva tra fattori etiologici e fattori ambientali","il processo evolutivo è visto come esito di fattori ambientali","il processo evolutivo è visto come esito di tratti ereditari"]},
+{q:"Secondo Freud il sintomo è:",a:"una funzione di compromesso tra l'espressione della pulsione inaccettabile e la difesa atta ad allontanarla",d:["una funzione di sintesi tra l'espressione della pulsione inaccettabile e la difesa atta ad allontanarla","una funzione di sintesi tra l'espressione della pulsione inaccettabile e la rimozione","una funzione di compromesso tra l'espressione della pulsione inaccettabile e la rimozione"]},
+{q:"I contenuti mentali censurati perché inaccettabili, rimossi e non facilmente riportabili all'attenzione costituiscono:",a:"l'inconscio",d:["il subconscio","il conscio","il preconscio"]},
+{q:"Ciò che può facilmente essere portato a coscienza semplicemente spostando la propria attenzione costituisce:",a:"il preconscio",d:["l'inconscio","il conscio","il subconscio"]},
+{q:"Ciò che è consapevole costituisce nel modello topografico di Freud:",a:"il conscio",d:["il subconscio","il preconscio","l'inconscio"]},
+{q:"Il principio del determinismo psichico indica che:",a:"l'uomo è consciamente confuso e inconsciamente controllato.",d:["l'uomo è inconsciamente confuso e inconsciamente controllato.","l'uomo è consciamente confuso e consciamente controllato.","l'uomo è inconsciamente confuso e consciamente controllato."]},
+{q:"A quale concezione di malattia corrisponde la cerimonia dello sciamano che succhia il male dal corpo del paziente?",a:"intrusione ed estrazione di oggetti malattia",d:["possessione ed esorcismo","guarigione cerimoniale","assenza e richiamo dell'anima"]},
+{q:"Quale tra le seguenti NON costituisce una concezione di malattia primitiva?",a:"cambio delle fasi lunari",d:["Intrusione di un oggetto malattia","possessione ed esorcismo","assenza e richiamo dell'anima"]},
+{q:"Nella guarigione primitiva:",a:"Il guaritore è molto più di un semplice medico, è la personalità più ragguardevole del gruppo sociale",d:["Il guaritore applica tecniche specifiche in maniera impersonale","C'è un taglio netto nella guarigione tra corpo e psiche","Il guaritore è posseduto da uno spirito divino"]},
+{q:"Secondo Mesmer:",a:"tutti erano portatori di una quantità di magnetismo animale",d:["solo i guaritori possedevano il magnetismo animale","solo alcuni erano portatori di magnetismo animale","il magnetismo non era innato ma veniva sviluppato con l'addestramento"]},
+{q:"Chi parlò di magnetismo animale?",a:"Mesmer",d:["Gassner","Herbart","Charcot"]},
+{q:"Secondo Gassner la malattia dovuta a possessione diabolica attiva prendeva il nome di:",a:"possessio",d:["circumsessio","obsessio","esorcismo"]},
+{q:"Secondo Gassner l'imitazione di una malattia naturale a opera del demonio prendeva il nome di:",a:"circumsessio",d:["obsessio","esorcismo","possessio"]},
+{q:"Chi sosteneva che l'ipnotismo non fosse una condizione patologica riscontrabile solo negli isterici, ma che fosse effetto di suggestione?",a:"Bernheim",d:["Charot","Freud","Mesmer"]},
+{q:"Secondo Charcot gli stadi dell'ipnotismo erano:",a:"letargia, catalessi, sonnambulismo",d:["incubazione, catalessi, sonnambulismo","letargico, catalettico, suggestivo","letargia, affascinazione, sonnambulismo"]},
+{q:"Secondo Gassner la malattia dovuta a stregoneria prendeva il nome di:",a:"obsessio",d:["esorcismo","possessio","circumsessio"]},
+{q:"Secondo Puysegur l'agente di cura nel magnetismo era:",a:"la volontà del magnetizzatore",d:["la personalità del magnetizzatore","la volontà del magnetizzato","la personalità del magnetizzato"]},
+{q:"Nelle concezioni delle personalità multiple nella prima psichiatria psicodinamica si distinguevano:",a:"personalità multiple simultanee; personalità multiple successive; raggruppamenti di personalità",d:["personalità multiple interdipendenti; personalità multiple successive; raggruppamenti di personalità","personalità multiple interdipendenti; personalità multiple simultanee; raggruppamenti di personalità","personalità multiple simultanee; personalità multiple parallele; raggruppamenti di personalità"]},
+{q:"Tra le malattie magnetiche nel XIX secolo si riscontrava:",a:"il sonnambulismo",d:["le personalità multiple","l'automatismo ambulatorio","l'isteria"]},
+{q:"L'estasi maniacale era considerata:",a:"una malattia magnetica",d:["una manifestazione isterica","una manifestazione ossessivo compulsiva","una forma di possessione"]},
+{q:"Il concetto di psiche umana come raggruppamento di sottopersonalità o personalità secondarie si definisce:",a:"polipsichismo",d:["dipsichismo","bipsichismo","plutipsichismo"]},
+{q:"Il concetto di dualità della psiche si definisce:",a:"dipsichismo",d:["polipsichismo","bipsichismo","plutipsichismo"]},
+{q:"Le principali forme di psicoterapia del XIX secolo erano:",a:"terapie basate sul magnetismo animale, sull'ipnosi; sulla suggestione in stato di veglia",d:["terapie basate sul magnetismo animale, sull'esorcismo; sulla suggestione in stato di veglia","terapie basate sul mesmerismo animale, sull'ipnosi; sulla suggestione in stato di veglia","terapie basate sul mesmerismo, sull'esorcismo; sulla suggestione in stato di veglia"]},
+{q:"Il baquet era usato nella terapia da:",a:"Mesmer",d:["Gassner","Janet","Herbart"]},
+{q:"L'efficacia del metodo ipnotico dipendeva:",a:"dalle caratteristiche dell'ipnotista e del paziente",d:["dal livello di suggestionabilità del paziente","dalle caratteristiche del paziente","dalle caratteristiche dell'ipnotista"]},
+{q:"Il concetto di inconscio deriva dalle concezioni del:",a:"Romanticismo",d:["Positivismo","Astrattismo","Illuminismo"]},
+{q:"Quale tra queste forme NON rientrava secondo von Krafft-Ebing nelle patologie sessuali con anomalia dello scopo?",a:"pedofilia",d:["feticismo","sadismo","masochismo"]},
+{q:"Chi sostenne che i sogni derivavano da pensieri e azioni non completate e da percezioni non nitide?",a:"Delage",d:["Hervey de Saint-Denis","Maury","Scherner"]},
+{q:"Quale tra queste forme rientrava secondo von Krafft-Ebing nelle patologie sessuali con anomalia dell'oggetto?",a:"zoofilia",d:["feticismo","sadismo","esibizionismo"]},
+{q:"Chi scrisse il saggio 'Psychopathia sexualis'?",a:"von Krafft-Ebing",d:["Pinel","Bleuler","Charcot"]},
+{q:"Secondo Bleuler la schizofrenia deriva da:",a:"dall'interazione tra l'azione di sostanza tossiche nel cervello e fattori ereditari",d:["dall'interazione tra fattori costituzionali e fattori ereditari","dall'interazione tra fattori innati ed esperienze traumatiche","dall'interazione tra fattori innati e fattori ereditari"]},
+{q:"Chi coniò il termine schizofrenia?",a:"Bleuler",d:["Janet","Kraeplin","Pinel"]},
+{q:"Quali forme di nevrosi studiò Janet?",a:"Isteria e psicoastenia",d:["Isteria e ossessione","Isteria e catalessi","Disturbo ossessivo e psicoastenia"]},
+{q:"Quale forma non appartiene all'automatismo parziale nella teoria di Janet?",a:"catalessi",d:["scrittura automatica","distrazioni","suggestione post-ipnotica"]},
+{q:"Il metodo di Janet si basava sulle fasi di:",a:"analisi psicologica e sintesi psicologica",d:["ipnosi e sintesi psicologica","ipnosi e riparazione psicologica","analisi psicologica e riparazione psicologica"]},
+{q:"Quale autore parla di idee fisse subconscie?",a:"Janet",d:["Freud","Bleuler","Charcot"]},
+{q:"In quale forma di automatismo Janet colloca il fenomeno per cui parte della personalità è staccata dalla coscienza e segue uno sviluppo autonomo, subconscio?",a:"automatismo parziale",d:["automatismo reattivo","automatismo totale","automatismo inconscio"]},
+{q:"Da cosa NON è caratterizzato il sonnambulismo artificiale secondo Janet?",a:"emersione di diverse personalità sensibili le une alle altre",d:["amnesia al risveglio, derivante da mutata sensibilità","ricordo di stati ipnotici precedenti durante l'ipnosi","ricordo dello stato vigile durante gli stati ipnotici"]},
+{q:"Quali forme di automatismo indicò Janet?",a:"automatismo totale e automatismo parziale",d:["automatismo conscio e automatismo inconscio","automatismo totale e automatismo reattivo","automatismo psichico e automatismo comportamentale"]},
+{q:"La catalessi secondo Janet fa parte dell'automatismo psicologico:",a:"totale",d:["parziale","inconscio","conscio"]},
+{q:"Nella teoria di Janet quali delle seguenti idee NON fanno parte delle idee fisse subconscie?",a:"idee fisse secondarie",d:["Idee fisse primarie","idee fisse accidentali","idee fisse derivate"]},
+{q:"Le idee fisse accidentali secondo Janet sono:",a:"secondarie, nuove e provocate da aspetti della vita quotidiana, facilmente modificabili.",d:["secondarie, ma antecedenti cronologicamente quella principale","le manifestazioni sintomatiche principali","secondarie risultanti dall'associazione con quella principale"]},
+{q:"Quali forme NON fanno parte delle psicoastenie con livello superficiale secondo Janet?",a:"le stigmate psicoasteniche",d:["crisi legate alle idee fisse","crisi di angoscia","crisi psicoasteniche"]},
+{q:"La presentificazione secondo Janet fa parte delle attività mentali:",a:"più complesse",d:["automatiche","intermedie","inferiori"]},
+{q:"Secondo Janet l'isteria era una malattia:",a:"psicogena",d:["ereditaria","di simulazione","neurologica"]},
+{q:"Quale dei seguenti aspetti rientra nel trattamento delle sindromi ipotoniche?",a:"aumentare la tensione",d:["liquidare i debiti","diminuire le spese","aumentare le entrate"]},
+{q:"Quale tra le seguenti tendenze fa parte delle tendenze medie secondo Janet?",a:"Azioni immediate e credenze affermative",d:["tendenze sperimentali","tendenze riflesse","tendenze percettivo-sensoriali"]},
+{q:"Quale tra le seguenti tendenze NON fa parte delle tendenze superiori secondo Janet?",a:"tendenze riflesse",d:["tendenze sperimentali","tendenze progressive","tendenze razional-energetiche"]},
+{q:"La sindrome astenica secondo Janet deriva da:",a:"un'insufficienza di forza psicologica",d:["assenza di equilibrio tra forza e tensione psicologica","un difetto di sintesi","un'insufficienza di tensione psicologica"]},
+{q:"Quale tra le seguenti tendenze NON fa parte delle tendenze inferiori secondo Janet?",a:"azioni riflessive e credenze",d:["tendenze socio-personali","tendenze riflesse","tendenze percettivo-sensoriali"]},
+{q:"Quale dei seguenti aspetti NON rientra nel trattamento delle sindromi asteniche?",a:"riassorbire le derivazioni",d:["aumentare le entrate","diminuire le spese","liquidare i debiti"]},
+{q:"Quale tra le seguenti forme NON rientra secondo Janet nelle sindromi asteniche?",a:"astenie parziali",d:["astenie sociali","astenie gravi","astenie lievi"]},
+{q:"Quale è il sintomo principale dei sintomi primari della sindrome ipotonica secondo Janet?",a:"incompiutezza",d:["inconsistenza","indeterminatezza","incompletezza"]},
+{q:"La capacità di compiere atti psicologici molteplici, prolungati e rapidi nella teoria dinamica di Janet si definisce:",a:"forza",d:["tensione","equilibrio","sintesi"]},
+{q:"Freud considera la sessualità come connessa a:",a:"alla parola",d:["al corpo e al pensiero","al corpo","alla maturazione fisica"]},
+{q:"Quale dei seguenti principi NON si ritrova nel Positivismo?",a:"la conoscenza è imperfetta",d:["La realtà può essere scoperta grazie al metodo sperimentale","La realtà è regolata da leggi meccaniche","esiste una realtà esterna oggettiva"]},
+{q:"Quale principio NON fa parte delle teorie esposte da Freud negli Studi sull'isteria (1922)?",a:"proiezione delle reazioni emotive",d:["oblio del fatto traumatico","scissione della personalità","la conversione organica"]},
+
+// ── GRUPPO 2 ──
+{q:"Quale autore riteneva che la debolezza mentale degli isterici derivasse dalla scissione dell'attività psichica?",a:"Freud",d:["Janet","Charcot","Bleuler"]},
+{q:"Cosa indica il principio della minima resistenza?",a:"il sintomo colpisce più facilmente l'organo caratterizzato da debolezza costituzionale",d:["il sintomo è collegato all'accumularsi di eventi correlati all'evento traumatico","la pulsione tende alla scarica","dall'inconscio emerge la pulsione più forte"]},
+{q:"Quale autore sostiene che i fatti traumatici sono obliati perché vissuti in uno stato di coscienza crepuscolare o ipnoide?",a:"Breuer",d:["Mesmer","Charcot","Bertheim"]},
+{q:"Cosa significa abreazione?",a:"la manifestazione della reazione emotiva",d:["la rimozione della reazione emotiva","il ritorno del rimosso","lo spostamento nell'inconscio dell'impulso"]},
+{q:"Quali erano i tre stadi del metodo dell'ipnosi secondo Charcot?",a:"letargico, catalettico, sonnambolico",d:["automatico, catalettico, sonnambolico","letargico, catalettico, suggestivo","letargico, catatonico, sonnambolico"]},
+{q:"Chi sosteneva che l'ipnosi si basa principalmente su autosuggestione?",a:"Bernheim",d:["Von Krafft-Ebbing","Pinel","Charcot"]},
+{q:"Le nevrosi ossessive si basano secondo Freud su un processo di:",a:"trasposizione",d:["conversione","resistenza","abreazione"]},
+{q:"Freud inizialmente utilizzava il metodo:",a:"catartico",d:["della suggestione","del baquet","dell'automatismo psicologico"]},
+{q:"Inizialmente Freud per spiegare la formazione delle nevrosi formulò:",a:"la dottrina del trauma sessuale specifico",d:["la dottrina dell'infantilismo sessuale","la teoria della seduzione sessuale","la dottrina del trauma sessuale immaginario"]},
+{q:"Quale meccanismo NON avviene nella formazione delle nevrosi?",a:"liquidazione della reazione emotiva",d:["oblio di un evento traumatico","conversione o trasposizione della reazione emotiva","scissione della reazione emotiva dall'evento"]},
+{q:"Freud definì l'isteria e le nevrosi ossessive:",a:"nevrosi da difesa",d:["nevrosi attuali","nevrosi da rimozione","nevrosi da rigetto"]},
+{q:"A quale delle seguenti condizioni NON erano connesse le nevrosi ossessive?",a:"ad una conversione somatica di un impulso",d:["Ad una situazione traumatica","Ad un mancato deflusso della carica connessa","Ad una reazione di difesa dalla spiacevolezza di quella situazione conducente al suo oblio"]},
+{q:"Quale principio NON fa parte della dottrina del trauma sessuale specifico?",a:"alla base della psiconevrosi c'è una fantasia sessuale rimossa",d:["il trauma ha un carattere specifico, ossia consiste in vere e proprie pratiche sessuali con diretta eccitazione degli organi genitali","alla base di ogni psiconevrosi ci sarebbe sempre un episodio traumatico a carattere sessuale","l'episodio traumatico occorre sempre nella primissima infanzia"]},
+{q:"Il fenomeno per il quale un sintomo è connesso a un fattore traumatico centrale associato a situazioni correlate viene definito da Freud:",a:"sovradeterminazione del sintomo",d:["funzione di compromesso del sintomo","condensazione del sintomo","sovraesposizione del sintomo"]},
+{q:"Nella dottrina del trauma sessuale specifico di Freud ciò che è patogeno è:",a:"il ricordo dell'evento traumatico",d:["le conseguenze dell'evento traumatico","l'evento traumatico","gli effetti dell'evento traumatico"]},
+{q:"Quale principio fa parte della dottrina dell'infantilismo sessuale?",a:"alla base della psiconevrosi c'è una fantasia sessuale rimossa",d:["alla base di ogni psiconevrosi ci sarebbe sempre un episodio traumatico a carattere sessuale","il trauma ha un carattere specifico, ossia consiste in vere e proprie pratiche sessuali","l'episodio traumatico occorre sempre nella primissima infanzia"]},
+{q:"Gli stati fobici fanno parte secondo Freud:",a:"delle nevrosi attuali",d:["delle psiconevrosi","delle nevrosi da traslazione","delle nevrosi da difesa"]},
+{q:"Nell'eziopatogenesi delle nevrosi attuali Freud forniva una spiegazione:",a:"somatica e psicologica",d:["solo costituzionale","solo psicologica","solo somatica"]},
+{q:"Quale patologia NON appartiene alle nevrosi di angoscia secondo Freud?",a:"nevrastenia",d:["ipocondria","stati fobici","stati di irritazione"]},
+{q:"Nella dottrina dell'infantilismo sessuale di Freud il fattore costituzionale era costituito da:",a:"la propensione alla rimozione",d:["la propensione alla scissione","la propensione alla conversione","la propensione alla trasposizione"]},
+{q:"Nella dottrina dell'infantilismo sessuale secondo Freud alle origini delle psiconevrosi si ritrova:",a:"uno pseudo-ricordo proiettato nell'infanzia",d:["un reale ricordo dell'infanzia","uno pseudo-ricordo proiettato nell'adultità","un ricordo obliato"]},
+{q:"Nella dottrina dell'infantilismo sessuale secondo Freud i nevrotici sono:",a:"ammalati di rimozione sessuale",d:["ammalati di residui","ammalati di episodi non liquidati","ammalati di scissione"]},
+{q:"Il processo attraverso cui noi cerchiamo di dimenticare, di non pensare a qualcosa è definito da Freud:",a:"repressione",d:["oblio","censura","rimozione"]},
+{q:"Il processo attraverso cui una pulsione viene esclusa dalla coscienza in modo stabile viene definito da Freud:",a:"rimozione",d:["repressione","censura","oblio"]},
+{q:"Il concetto che nella coscienza i differenti elementi possiedono una certa autonomia e possono essere in contrasto viene definito da Freud:",a:"autonomia delle tendenze",d:["rimozione delle tendenze","interdipendenza delle tendenze","scissione delle tendenze"]},
+{q:"Quale processo NON interviene nella formazione del sintomo nevrotico per Freud?",a:"liquidazione dell'affetto",d:["traslazione o conversione dell'affetto","trascrizione simbolica dell'affetto","rimozione dell'affetto"]},
+{q:"Secondo Freud il transfert ha sempre un fondo:",a:"erotico",d:["negativo","aggressivo","positivo"]},
+{q:"Il transfert positivo e quello negativo possono coesistere?",a:"si",d:["no, si sviluppano solo in successione","no mai","si ma solo nelle personalità multiple"]},
+{q:"Affinché possa avvenire la cura secondo Freud è necessario che si sviluppi:",a:"la nevrosi da transfert",d:["la psiconevrosi","la nevrosi attuale","la rimozione"]},
+{q:"L'azione per cui si provoca una convinzione in modo diretto, esprimendo direttamente l'oggetto della convinzione, viene definita da Freud:",a:"suggestione",d:["induzione","persuasione","imposizione"]},
+{q:"Come definisce Freud la lotta tra il bisogno di far emergere il rimosso e il bisogno di farlo rimanere inconscio?",a:"resistenza alla guarigione",d:["utile secondario della malattia","ambivalenza affettiva","ritorno del rimosso"]},
+{q:"Come definisce Freud il meccanismo per cui il paziente rileva un vantaggio dal sintomo?",a:"utile secondario della malattia",d:["ritorno del rimosso","resistenza alla guarigione","ambivalenza affettiva"]},
+{q:"Quali tra i seguenti motivi NON contribuì al passaggio dal metodo catartico alle libere associazioni?",a:"il ritorno del rimosso",d:["esistenza del transfert","limiti nelle prestazioni suggestive","resistenza alla guarigione"]},
+{q:"Quale tra queste affermazioni NON è un limite indicato da Freud rispetto all'ipnosi e al metodo catartico?",a:"Gli stati suggestivi sono patologici",d:["il suo utilizzo comportava dei pericoli","l'ipnosi non poteva essere applicata a tutti i soggetti","i risultati erano temporanei"]},
+{q:"L'azione per cui si provoca in un soggetto una convinzione per via indiretta viene indicata da Freud con il termine:",a:"persuasione",d:["suggestione","imposizione","induzione"]},
+{q:"Quale tra le seguenti condizioni NON appartiene alla regola fondamentale di Freud:",a:"atteggiamento critico",d:["spassionatezza nelle comunicazioni","completa rilassatezza","massima sincerità e verbalizzazione di tutto ciò che passa per la testa"]},
+{q:"Dopo il metodo dell'ipnosi Freud adotta il metodo:",a:"delle libere associazioni",d:["della suggestione diretta","del baquet","catartico"]},
+{q:"Dal punto di vista dinamico la tripartizione della psiche nella teoria di Freud si basa su:",a:"suddivisione secondo la qualità dei contenuti mentali",d:["suddivisione secondo la funzione dei contenuti mentali","suddivisione secondo la zona in cui sono i contenuti mentali","suddivisione secondo la quantità dei contenuti mentali"]},
+{q:"Dal punto di vista economico la tripartizione della psiche nella teoria di Freud si basa su:",a:"aspetti quantitativi",d:["aspetti funzionali","aspetti spaziali","aspetti qualitativi"]},
+{q:"Quale dei seguenti tipi di libere associazioni NON sono state studiate da Freud?",a:"associazioni per opposizione",d:["associazioni per contiguità temporale","associazioni per somiglianza","associazioni per contiguità spaziale"]},
+{q:"I sistemi psichici sono considerati da Freud come tre zone o province dell'organismo dal punto di vista:",a:"topico",d:["strutturale","funzionale","dinamico"]},
+{q:"Quale tra i seguenti fenomeni NON dipendono dall'inconscio secondo Freud?",a:"l'attenzione selettiva",d:["l'autonomia delle tendenze","la resistenza alla guarigione","la rimozione dei fattori traumatici"]},
+{q:"Nella I topica di Freud, egli suddivide la psiche in:",a:"conscio, inconscio, preconscio",d:["Es, Io, Super Io","Es, Io, subconscio","conscio, subconscio, preconscio"]},
+{q:"Quale delle seguenti affermazioni NON fa parte delle caratteristiche della dimensione temporale dei sogni secondo Freud?",a:"l'ordine con il quale gli elementi si succedono soggettivamente nella scena onirica corrisponde all'ordine obiettivo",d:["l'ordine con il quale gli elementi si succedono soggettivamente nella scena onirica non corrisponde all'ordine obiettivo","La durata complessiva della scena può non corrispondere al tempo obiettivo","Ogni elemento porta con sé un indice temporale"]},
+{q:"Gli stimoli sensoriali possono influenzare il sogno secondo Freud?",a:"si",d:["si ma solo nella fase REM","si ma solo se sono di una certa forza","no mai"]},
+{q:"Come definisce Freud i residui dell'attività vigile che formano il sogno?",a:"residui diurni",d:["resistenze","pseudoricordi","censura"]},
+{q:"Quali delle seguenti caratteristiche NON fa parte della scena del sogno nella teoria di Freud?",a:"La scena del sogno è dipendente dalla nostra coscienza",d:["La scena onirica è caratterizzata da una certa disconnessione e intrinseca assurdità","La scena del sogno è una costruzione soggettiva svincolata dall'ambiente reale","Chi sogna si sente se stesso nel sogno"]},
+{q:"Quali sono i sogni in cui la censura fallisce?",a:"gli incubi",d:["i sogni che esprimono desideri di morte","i sogni infantili","i sogni con contenuti penosi"]},
+{q:"L'aspetto appariscente e immediato che viene vissuto ed esposto del sogno nella teoria di Freud prende il nome di:",a:"contenuto manifesto",d:["contenuto latente","contenuto esplicito","contenuto implicito"]},
+{q:"Nel sogno opera:",a:"la censura",d:["la scissione","la rimozione","la resistenza"]},
+{q:"Nei sogni di quali soggetti secondo Freud non interviene la censura?",a:"nei sogni infantili",d:["nei sogni delle isteriche","nei sogni degli ossessivi","nei sogni dei nevrastenici"]},
+{q:"Che cosa costituisce nella dottrina freudiana una realizzazione allucinatoria di un desiderio?",a:"il sogno",d:["il sintomo","il transfert","l'atto mancato"]},
+{q:"L'insieme delle tendenze che in forma travestita si esprimono nella scena onirica viene definito:",a:"contenuto latente",d:["contenuto implicito","contenuto manifesto","contenuto esplicito"]},
+{q:"Nella teoria di Freud come viene definito il fenomeno per cui un elemento principale del sogno viene coperto da un cumulo di altri elementi secondari?",a:"spostamento di accento",d:["sovradeterminazione","condensazione","dispersione"]},
+{q:"Nella teoria di Freud come viene definito il processo attraverso cui atti o cose sono indicati nel sogno attraverso simboli?",a:"trascrizione simbolica",d:["condensazione","mascheramento","censura"]},
+{q:"Il processo mediante cui il soggetto modifica il contenuto del sogno quando lo racconta viene definito da Freud:",a:"elaborazione secondaria",d:["elaborazione primaria","contenuto manifesto","contenuto latente"]},
+{q:"Nella teoria di Freud come viene definito il fenomeno per cui un unico elemento del contenuto latente viene rappresentato con più forme?",a:"dispersione",d:["sovradeterminazione","condensazione","sublimazione"]},
+{q:"Secondo Freud, il fenomeno per cui ad un unico sogno possono corrispondere molteplici interpretazioni prende il nome di:",a:"sovradeterminazione",d:["sublimazione","condensazione","rimozione"]},
+{q:"Come definisce Freud il processo tramite il quale le tendenze non si esprimono direttamente nel sogno ma sotto forma di scena concreta?",a:"la drammatizzazione",d:["la negazione","l'alternativa","la condensazione"]},
+{q:"Quale tra i seguenti fenomeni NON opera nell'elaborazione secondaria del sogno secondo Freud?",a:"spostamento di accento",d:["ricostruzione del senso","sdoppiamento","unificazione"]},
+
+// ── GRUPPO 3 ──
+{q:"Il fenomeno che permette ad un'unica scena onirica di corrispondere a più contenuti latenti viene definita da Freud:",a:"condensazione",d:["rimozione","sublimazione","sovradeterminazione"]},
+{q:"Quali processi NON fanno parte dell'elaborazione primaria del sogno secondo Freud?",a:"l'abreazione",d:["l'alternativa","la negazione","la drammatizzazione"]},
+{q:"Quale tra i seguenti metodi NON era utilizzato da Freud come metodo di analisi?",a:"metodo dell'interpretazione del gioco",d:["metodo delle libere associazioni","metodo dell'interpretazione dei sogni","metodo delle reazioni verbali"]},
+{q:"Quale tra i seguenti aspetti NON fa parte dell'interpretazione dei sogni nella teoria di Freud?",a:"assumere come corretta la successione temporale degli eventi",d:["Provare a unificare diversi elementi in uno solo, o viceversa scindere un elemento","procedere con meccanismi inversi a quelli di creazione della scena onirica","scomporre il sogno nei suoi diversi elementi"]},
+{q:"Come si definiscono i sogni promossi dalle tendenze infantili rimosse che si legano ai resti diurni?",a:"sogni costruiti dal basso",d:["sogni sovradeterminati","sogni sensoriali","sogni costruiti dall'alto"]},
+{q:"Come si definiscono i sogni in cui gli elementi del preconscio trovano gli elementi infantili?",a:"sogni costruiti dall'alto",d:["sogni costruiti dal basso","sogni sensoriali","sogni sovradeterminati"]},
+{q:"La tendenza perturbatrice nella formazione dei lapsus può essere:",a:"conscia, inconscia e preconscia",d:["solo inconscia","inconscia e preconscia","solo preconscia"]},
+{q:"Quale tra i seguenti fenomeni NON fa parte degli atti mancati secondo Freud?",a:"lapsus",d:["espressioni verbali","dimenticanze","rottura di oggetti"]},
+{q:"Quale tra i seguenti fenomeni fa parte delle disfunzioni temporanee del comportamento?",a:"gli atti mancati",d:["gli smarrimenti di oggetti","le dimenticanze","i dejà vu"]},
+{q:"Quale meccanismo causa i lapsus?",a:"la rimozione",d:["l'abreazione","la sublimazione","la scissione"]},
+{q:"Quali fenomeni NON sono oggetto di attenzione nell'opera Psicopatologia della vita quotidiana di Freud?",a:"i sogni",d:["i lapsus","i dejà vu","gli atti mancati"]},
+{q:"Le azioni sintomatiche abituali fanno parte secondo Freud:",a:"degli atti mancati",d:["delle dimenticanze","delle paraprassi","dei motti di spirito"]},
+{q:"Ricordi insignificanti che sono serbati in memoria ma sono rappresentanti di ricordi più importanti sono definiti da Freud:",a:"ricordi di copertura",d:["ricordi di suggestione","ricorsi di finzione","ricordi di mascheramento"]},
+{q:"Quale tra i seguenti fenomeni NON fa parte delle disfunzioni temporanee della memoria secondo Freud?",a:"i lapsus",d:["i dejà vu","i ricordi di copertura","la dimenticanza di parole"]},
+{q:"La sensazione di rivivere un evento già vissuto viene definita da Freud:",a:"dejà vu",d:["ricordi di copertura","ricordi di mascheramento","ricordi di falso riconoscimento"]},
+{q:"Gli smarrimenti di oggetti fanno parte secondo Freud:",a:"delle disfunzioni temporanee della memoria",d:["delle disfunzioni temporanee dell'attenzione","delle disfunzioni temporanee del comportamento","degli atti mancati"]},
+{q:"Quale fenomeno NON rientra secondo Freud nelle perversioni sessuali?",a:"omosessualità",d:["esibizionismo","masochismo","feticismo"]},
+{q:"Nell'eziologia delle nevrosi secondo Freud il fattore costituzionale:",a:"non può generare da solo la nevrosi",d:["può giustificare da solo il carattere specifico assunto dalla nevrosi","può generare da solo la nevrosi","è utile sul piano terapeutico"]},
+{q:"Le inversioni sessuali secondo Freud prevedono la deviazione:",a:"dell'oggetto sessuale",d:["del desiderio sessuale","della funzione sessuale","della finalità sessuale"]},
+{q:"Quali sono i principi cardine delle inversioni sessuali secondo Freud?",a:"degenerazione e costituzionalità",d:["degenerazione e temperamento","perversione e costituzionalità","perversione e temperamento"]},
+{q:"Le perversioni sessuali secondo Freud prevedono la deviazione:",a:"della finalità sessuale",d:["della funzione sessuale","del desiderio sessuale","dell'oggetto sessuale"]},
+{q:"Quale delle seguenti affermazioni NON è corretta secondo la teoria Freudiana?",a:"l'attività istintiva rimane immutata nel tempo",d:["l'attività istintiva è originaria e non può essere appresa","l'istinto prevede una componente organica, ma anche una tendenza di natura psichica","l'attività istintiva possiede una sua plasticità"]},
+{q:"Il legame affettivo tra il genitore e il figlio secondo Freud è un bisogno:",a:"secondario",d:["inconscio","primario","latente"]},
+{q:"La forza mediante cui l'istinto sessuale si manifesta viene definita da Freud:",a:"libido",d:["fantasia sessuale","impulso","pulsione"]},
+{q:"L'isteria secondo Freud deriva da:",a:"regressione alla fase orale",d:["regressione alla fase fallica","fissazione alla fase anale","regressione alla fase anale"]},
+{q:"La curiosità sessuale infantile secondo Freud riguarda soprattutto:",a:"la nascita dei bambini e la differenziazione sessuale",d:["la nascita dei bambini e la masturbazione","la sessualità adulta e la differenziazione sessuale","la sessualità adulta e la masturbazione"]},
+{q:"La fase auto-erotica dura dai:",a:"dagli 0 ai 5 anni",d:["dai 6 ai 12 anni","dai 2 ai 5 anni","dagli 0 ai 2 anni"]},
+{q:"La fase auto-erotica nella teoria sullo sviluppo sessuale di Freud si suddivide in:",a:"fase orale, anale e fallica",d:["fase orale, anale e genitale","fase orale, anale, fallica e di latenza","fase orale, anale e di latenza"]},
+{q:"Il superamento del complesso di Edipo nella femmina secondo Freud occorre grazie a:",a:"complesso di virilità",d:["il timore della perdita dell'oggetto","timore dell'evirazione","il timore dell'incesto"]},
+{q:"Il superamento del complesso di Edipo nel maschio secondo Freud occorre grazie a:",a:"il timore dell'evirazione",d:["il timore dell'incesto","il timore della morte","il timore della perdita dell'oggetto"]},
+{q:"Quale tra i seguenti complessi NON ha avuto la specifica attenzione di Freud?",a:"complesso di inferiorità",d:["complesso di virilità","complesso di evirazione","complesso fraterno"]},
+{q:"L'evoluzione della libido è possibile secondo Freud grazie ai meccanismi di:",a:"traslazione, sublimazione e rimozione",d:["traslazione, sublimazione e repressione","traslazione, scissione e rimozione","spostamento, sublimazione e repressione"]},
+{q:"Il caso del piccolo Hans di Freud riguarda un caso di:",a:"fobia",d:["nevrosi ossessiva","isteria","nevrastenia"]},
+{q:"Secondo Freud la ricerca di un appagamento immediato del bisogno che regola principalmente la vita infantile si definisce:",a:"principio di piacere",d:["narcisismo primario","principio di realtà","complesso di virilità"]},
+{q:"Come definisce Freud la tendenza a radicare la libido nel mondo reale?",a:"estroversione della libido",d:["traslazione della libido","sublimazione della libido","introversione della libido"]},
+{q:"Secondo Freud la massima concentrazione della libido sull'Io si ha:",a:"nella schizofrenia",d:["nell'innamoramento","nel narcisismo patologico","nell'isteria"]},
+{q:"Il passaggio dal narcisismo primario al narcisismo secondario secondo Freud comporta la nascita del:",a:"Ideale dell'Io",d:["del complesso di Edipo","del Super Io","dell'Io ideale"]},
+{q:"L'istanza che permette all'individuo di differenziare il reale dall'allucinato è definita da Freud:",a:"esame di realtà",d:["principio di realtà","Super Io","Io"]},
+{q:"La concezione dell'esistenza di una diretta connessione tra desiderio e appagamento prende il nome in Freud di:",a:"onnipotenza del pensiero",d:["Es","esame di realtà","principio di realtà"]},
+{q:"Come viene definito da Freud il fenomeno della sopravvalutazione della propria persona a causa di una fissazione della libido sul sé?",a:"narcisismo patologico",d:["narcisismo infantile","narcisismo oggettuale","narcisismo primario"]},
+{q:"Freud distingue:",a:"la libido oggettuale e la libido narcisistica",d:["la libido sessuale e la libido dell'Io","la libido parziale e la libido totale","La libido narcisistica e la libido dell'Io"]},
+{q:"Nel pensiero di Freud la massima proiezione della libido sull'esterno si ha:",a:"nell'innamoramento",d:["nel narcisismo patologico","nell'isteria","nella schizofrenia"]},
+{q:"Il passaggio dal narcisismo primario al narcisismo secondario secondo Freud avviene grazie:",a:"al principio di realtà",d:["al complesso di virilità","al complesso di evirazione","al complesso di castrazione"]},
+{q:"La condizione per la quale la libido oggettuale viene ritirata e reinvestita sull'Io viene definita da Freud:",a:"narcisismo secondario",d:["narcisismo oggettuale","narcisismo infantile","narcisismo primario"]},
+{q:"Secondo Freud la libido narcisistica è prevalente nello:",a:"psicotico",d:["nevrastenico","isterico","nevrotico"]},
+{q:"Quale fenomeno fu definito da Freud 'l'eterno ritorno dell'uguale'?",a:"la coazione a ripetere",d:["il principio di realtà","il determinismo psichico","il principio di piacere"]},
+{q:"Il gioco del rocchetto di Freud esemplifica il fenomeno di:",a:"la coazione a ripetere",d:["il determinismo psichico","il principio di piacere","il principio di realtà"]},
+{q:"Quale dei seguenti fenomeni NON è determinata dalla coazione a ripetere secondo Freud?",a:"il complesso di Edipo",d:["il gioco infantile","le nevrosi traumatiche","il trattamento psicoanalitico"]},
+{q:"Il Super Io si sviluppa mediante:",a:"l'identificazione con le figure genitoriali",d:["la scissione delle istanze","il superamento del complesso di inferiorità","la sublimazione della libido"]},
+{q:"I meccanismi di difesa derivano secondo Freud da:",a:"Io",d:["Es","Conscio","Super Io"]},
+{q:"Secondo Freud l'Io è:",a:"in parte conscio, in parte inconscio",d:["tutto conscio","tutto inconscio","in parte conscio, in parte preconscio"]},
+{q:"Quale istanza secondo Freud è la sede del rimosso?",a:"Es",d:["Io","Super Io","Inconscio"]},
+{q:"Quale istanza ha la funzione di vigilare, giudicare e punire secondo Freud?",a:"Super Io",d:["Es","Io","Conscio"]},
+{q:"Il Super Io nasce dal superamento di:",a:"complesso di Edipo",d:["complesso fraterno","complesso di virilità","complesso di inferiorità"]},
+{q:"Nella teoria strutturale Freud suddivide la psiche in:",a:"Io, Es, Super Io",d:["Conscio, subconscio e preconscio","Io, Es, Ideale dell'Io","conscio, inconscio e preconscio"]},
+{q:"Quale istanza secondo Freud è il nucleo organizzato e coerente di processi psichici?",a:"Io",d:["Super Io","Conscio","Es"]},
+{q:"Secondo Freud la melanconia deriva da:",a:"l'introiezione dell'oggetto amato",d:["la proiezione dell'oggetto amato","la sublimazione dell'oggetto amato","la scissione dell'oggetto amato"]},
+{q:"Il senso di colpa secondo Freud nasce dal conflitto tra:",a:"Io e Super Io",d:["conscio e inconscio","Es e Super Io","Es e Io"]},
+{q:"Le inibizioni nel pensiero di Freud sono originate da:",a:"Io",d:["Es","inconscio","Super Io"]},
+{q:"Come definisce Freud il processo per cui un dato episodio è staccato o privato nella coscienza del suo significato affettivo?",a:"isolamento",d:["rimozione","annullamento","spostamento"]},
+
+// ── GRUPPO 4 ──
+{q:"Di quali manifestazioni di angoscia NON si occupa Freud nello specifico?",a:"attacchi di panico",d:["angoscia fluttuante","angoscia permanente","stati fobici"]},
+{q:"Con la seconda topica Freud pone alla base della nascita della psiconevrosi:",a:"il conflitto",d:["il principio di realtà","il trauma","il principio di piacere"]},
+{q:"Nella melanconia si ha la massima aggressività:",a:"del Super Io verso l'Io",d:["del Super Io verso l'Es","dell'Io verso il Super Io","dell'Es verso l'Io"]},
+{q:"Quale autore elaborò la teoria dell'inferiorità organica?",a:"Adler",d:["Freud","Jung","Janet"]},
+{q:"Quale è un concetto cardine nella teoria di Adler dell'inferiorità organica?",a:"individualità",d:["collettività","fusionalità","condivisione"]},
+{q:"Quale tra le seguenti fasi NON è descritta nella teoria di Adler sullo sviluppo delle nevrosi?",a:"scissione",d:["sostanziazione","finzione","confronto critico con la realtà"]},
+{q:"Quale meccanismo NON è invocato nella teoria di Adler dell'inferiorità organica?",a:"sublimazione",d:["concentrazione","addestramento","ereditarietà"]},
+{q:"Come viene definito da Adler il principio secondo il quale l'uomo deve continuamente adattarsi al proprio ambiente?",a:"principio di azione e reazione tra uomo e ambiente",d:["principio del dinamismo","principio dell'influenza cosmica","legge della verità assoluta"]},
+{q:"Quale tra i seguenti principi NON appartiene alla teoria di Adler?",a:"livello di frustrazione ottimale",d:["ordine della genitura","individualità","inferiorità di organo"]},
+{q:"Quale tra i seguenti principi NON appartiene alla teoria di Adler?",a:"principio di piacere",d:["principio del dinamismo","principio dell'influenza cosmica","principio dell'unità"]},
+{q:"Quale tra i seguenti stadi NON appartiene alla terapia nella tecnica di Adler?",a:"la modifica della finalità",d:["la comprensione del carattere fittizio della meta","la modifica della meta","la comprensione del paziente"]},
+{q:"Come viene definito da Adler il principio per cui l'individuo non è isolato, ma inserito nel cosmo?",a:"principio dell'influenza cosmica",d:["principio dell'unità","principio della spontanea strutturazione delle parti in una totalità","principio del dinamismo"]},
+{q:"Nella teoria di Jung la libido coincide con:",a:"l'energia psichica",d:["il principio di piacere","la pulsione sessuale","l'istinto di vita"]},
+{q:"Quale tra i seguenti NON fa parte dei tipi psicologici teorizzati da Jung?",a:"razionale-introverso",d:["sensoriale-introverso","intellettuale-estroverso","sentimentale-estroverso"]},
+{q:"Quale tra i seguenti principi fa parte della teoria di Jung?",a:"individuazione",d:["soggettivazione","identificazione","impersonificazione"]},
+{q:"Quale tra i seguenti principi NON appartiene alla psicologia analitica di Jung?",a:"principio dell'influenza cosmica",d:["l'identificazione","gli archetipi","principio dell'energia psichica"]},
+{q:"Quale archetipo rappresenta gli atteggiamenti convenzionali adottati dall'individuo sulla base della sua cultura nella teoria di Jung?",a:"la persona",d:["l'anima","lo spirito","l'ombra"]},
+{q:"Nel primo stadio del sogno nella teoria di Jung il soggetto incontra:",a:"l'Ombra e la Persona",d:["l'Anima","il Vecchio Saggio","la Magna Mater"]},
+{q:"Gli archetipi dipendono secondo Jung da:",a:"esperienza collettiva",d:["ereditarietà","esperienza sociale","esperienza individuale"]},
+{q:"Quale tra i seguenti NON è un archetipo nella teoria di Jung?",a:"l'Orco",d:["l'Anima","la Persona","l'Ombra"]},
+{q:"Come si chiama lo stadio individuato da Ferenczi in cui il bambino ricerca negli oggetti attributi che sono propri del bambino stesso?",a:"stadio animistico",d:["stadio del senso di realtà","stadio della riflessione cosciente","stadio simbolico"]},
+{q:"Qual è uno dei principi cardine della teoria di Ferenczi?",a:"introiezione",d:["inferiorità","identificazione","individuazione"]},
+{q:"Come si chiama il primo stadio evolutivo del senso di realtà secondo Ferenczi?",a:"stadio magico-allucinatorio",d:["stadio magico-gestuale","stadio animistico","stadio simbolico"]},
+{q:"Quanti sono gli stadi identificati da Ferenczi nello sviluppo del senso di realtà?",a:"6",d:["5","4","8"]},
+{q:"Quale è il principio cardine della tecnica terapeutica di Ferenczi?",a:"l'empatia",d:["l'interpretazione","il transfert","l'introiezione"]},
+{q:"Nello sviluppo emozionale hanno rilievo secondo Ferenczi:",a:"i simboli",d:["gli archetipi","l'ambiente","l'educazione"]},
+{q:"Nella teoria di Ferenczi sul trauma, l'autore parla di:",a:"trauma reale",d:["trauma fantasticato","trauma della nascita","trauma immaginario"]},
+{q:"Hartmann appartiene alla corrente:",a:"della psicologia dell'Io",d:["dell'intersoggettività","della psicologia del Sé","delle relazioni oggettuali"]},
+{q:"Un principio cardine della teoria di Hartmann è:",a:"l'adattamento",d:["l'identificazione","la sublimazione","l'individuazione"]},
+{q:"Hartmann ritiene che il narcisismo dipenda dall'investimento della libido:",a:"sul Sé",d:["sull'Io","sull'oggetto","sul Super Io"]},
+{q:"La modalità di adattamento attraverso la quale l'uomo cambia se stesso per adattarsi alle esigenze ambientali è definita da Hartmann:",a:"modalità autoplastica",d:["modalità alloplastica","modalità plastica","modalità di ricerca di un nuovo ambiente"]},
+{q:"Nella teoria di Hartmann grande peso assume:",a:"l'ambiente",d:["il fattore costituzionale","l'intrapsichico","il complesso di Edipo"]},
+{q:"Quale meccanismo di difesa prevede la separazione del pensiero dall'emozione?",a:"l'isolamento dell'affetto",d:["somatizzazione","ascetismo","conversione"]},
+{q:"Anna Freud appartiene alla corrente:",a:"della psicologia dell'Io",d:["dell'intersoggettività","delle relazioni oggettuali","della psicologia del Sé"]},
+{q:"Quale tra i seguenti meccanismi di difesa NON è primitivo nella teoria di Anna Freud?",a:"sublimazione",d:["diniego","identificazione proiettiva","scissione"]},
+{q:"Quale tra i seguenti meccanismi di difesa NON è evoluto nella teoria di Anna Freud?",a:"l'identificazione proiettiva",d:["la razionalizzazione","la formazione reattiva","l'intellettualizzazione"]},
+{q:"In quale fase della linea di sviluppo dall'indipendenza emotiva all'autonomia adulta il bambino si crea una rappresentazione della mamma indipendentemente dal soddisfacimento dei bisogni?",a:"terza fase",d:["quinta fase","ottava fase","prima fase"]},
+{q:"Quale tra le seguenti NON è una linea di sviluppo analizzata da Anna Freud?",a:"dalla disorganizzazione all'integrazione",d:["dalla dipendenza fisica all'indipendenza","dall'indipendenza emotiva all'autonomia adulta","dall'egocentrismo alla socievolezza"]},
+{q:"Quale tra i seguenti meccanismi di difesa è considerato NON patologico da Anna Freud?",a:"la repressione",d:["l'identificazione proiettiva","l'intellettualizzazione","la formazione reattiva"]},
+{q:"Quale meccanismo di difesa è basato sull'adozione di una caratteristica opposta al desiderio o impulso inaccettabile?",a:"la formazione reattiva",d:["la proiezione","la rimozione","lo spostamento"]},
+{q:"La tecnica di Anna Freud si basava su:",a:"l'osservazione diretta del bambino",d:["l'osservazione mediata del bambino","l'osservazione in laboratorio del bambino","l'osservazione indiretta del bambino"]},
+{q:"Quale autore parla di un osservatore 'senza memoria e senza desiderio'?",a:"Bion",d:["Bick","Klein","Anna Freud"]},
+{q:"L'Infant observation è un tipo di osservazione:",a:"partecipe",d:["indiretta","mediata","attiva"]},
+{q:"Lo sviluppo dell'angoscia dell'estraneo segna per Spitz la nascita di:",a:"la relazione oggettuale",d:["l'Io rudimentale","il Super Io","il senso di Sé"]},
+{q:"Nel modello di Spitz la psicopatologia nasce a causa di:",a:"relazioni oggettuali disturbate",d:["conflitto intrapsichico","mancanza di soddisfacimento delle pulsioni","deficit"]},
+{q:"Secondo Spitz il sorriso inizialmente è:",a:"indifferenziato",d:["selettivo","endogeno","discriminativo"]},
+{q:"Spitz studiò soprattutto:",a:"i bambini ospedalizzati",d:["i bambini fobici","i pazienti borderline","le isteriche"]},
+{q:"Il terzo organizzatore psichico secondo Spitz è:",a:"il no",d:["l'angoscia dell'estraneo","il si","il sorriso"]},
+{q:"I bambini ospedalizzati secondo Spitz sviluppavano:",a:"la depressione anaclitica",d:["sintomi fobici","ansia da separazione","la depressione reattiva"]},
+{q:"Quale tra i seguenti NON è un organizzatore psichico individuato da Spitz?",a:"la dermatite atopica",d:["il sorriso","il no","l'angoscia dell'estraneo"]},
+{q:"Quale tra le seguenti NON è una fase del processo di separazione e individuazione secondo la Mahler?",a:"integrazione",d:["costanza dell'oggetto","differenziazione","sperimentazione"]},
+{q:"Come si chiama nella teoria della Mahler il processo di sviluppo del bambino?",a:"di separazione e individuazione",d:["di individuazione e differenziazione","di identificazione e individuazione","di separazione e differenziazione"]},
+{q:"Quale tra le seguenti NON è una fase del processo di sviluppo secondo la Mahler?",a:"disgregazione",d:["separazione e individuazione","simbiosi normale","autismo normale"]},
+{q:"Quali forme di patologia studia la Mahler?",a:"psicosi autistica e psicosi simbiotica",d:["psicosi autistica e psicosi regressiva","psicosi anaclitica e psicosi regressiva","psicosi anaclitica e psicosi simbiotica"]},
+{q:"In quale fase dello sviluppo secondo la Mahler il bambino distingue tra sé e l'oggetto sul piano sensoriale?",a:"differenziazione",d:["costanza dell'oggetto","sperimentazione","riavvicinamento"]},
+{q:"Quale autore è considerato il fondatore della scuola delle relazioni oggettuali?",a:"Klein",d:["Spitz","Mahler","A. Freud"]},
+{q:"Secondo la Klein le pulsioni sono fenomeni:",a:"psicologici",d:["interpersonali","biologici","corporei"]},
+{q:"La Klein parla di:",a:"Io rudimentale",d:["Sé rudimentale","Super Io rudimentale","Es rudimentale"]},
+{q:"La Klein parla di angoscia:",a:"di annullamento",d:["di frammentazione","di perdita","generalizzata"]},
+{q:"Quale tra i seguenti meccanismi di difesa non ha un ruolo centrale nella teoria della Klein?",a:"intellettualizzazione",d:["introiezione","scissione","proiezione"]},
+
+// ── GRUPPO 5 ──
+{q:"Quale tra i seguenti principi NON fa parte delle teorie della Klein?",a:"nella relazione madre-bambino vi è una prima fase autistica",d:["lo sviluppo è influenzato dall'interazione tra le caratteristiche ambientali e le caratteristiche innate del bambino","il bambino è caratterizzato da aggressività innata","fin dalla nascita esistono sentimenti di amore e persecuzione nella relazione con la madre"]},
+{q:"L'invidia secondo la Klein è:",a:"distruttiva",d:["persecutoria","costruttiva","predatoria"]},
+{q:"Quale autore formula la teoria delle posizioni?",a:"Klein",d:["Adler","Spitz","Mahler"]},
+{q:"La scissione tra seno buono e seno cattivo si trova secondo la Klein nella posizione:",a:"schizo-paranoide",d:["depressiva","psicotica","simbiotica"]},
+{q:"Quali sono i meccanismi di difesa principali nella posizione schizo-paranoide individuata dalla Klein?",a:"scissione e proiezione",d:["identificazione proiettiva e proiezione","scissione e diniego","identificazione proiettiva e introiezione"]},
+{q:"Nella posizione depressiva secondo la Klein compare:",a:"il senso di colpa",d:["il senso di persecuzione","il senso di Sé","il senso di vergogna"]},
+{q:"Come definisce la Klein il meccanismo di difesa che consiste nella proiezione di parti del Sé sull'oggetto, seguita da un'identificazione con le parti proiettate?",a:"identificazione proiettiva",d:["proiezione","idealizzazione","diniego"]},
+{q:"Nella posizione depressiva la Klein parla di angoscia:",a:"di perdita",d:["persecutoria","di frammentazione","di annichilimento"]},
+{q:"La tecnica della Klein si basa sull'interpretazione:",a:"del gioco",d:["degli atti mancati","dei sogni","dei lapsus"]},
+{q:"Secondo quale autore il bambino è analizzabile?",a:"Klein",d:["Freud","Ferenczi","A. Freud"]},
+{q:"Secondo Fairbairn l'oggetto è:",a:"reale",d:["parziale","intero","intrapsichico"]},
+{q:"Il concetto basilare della teoria di Fairbairn è:",a:"interiorizzazione",d:["introiezione","identificazione","differenziazione"]},
+{q:"Quale tra i seguenti stadi NON è identificato nello sviluppo secondo la teoria di Fairbairn?",a:"stadio della simbiosi normale",d:["stadio tradizionale","stadio della dipendenza infantile","stadio della dipendenza matura"]},
+{q:"L'istanza principale nella teoria di Fairbairn è:",a:"l'Io",d:["l'Es","il Super Io","il Sé"]},
+{q:"Quale autore fa parte del Middle Group?",a:"Fairbairn",d:["Mahler","Klein","Kohut"]},
+{q:"La motivazione nella teoria di Fairbairn è legata a:",a:"ricerca dell'oggetto",d:["soddisfazione della pulsione","riduzione della tensione","principio di piacere"]},
+{q:"Quale tra i seguenti percorsi evolutivi NON è stato analizzato da Winnicott?",a:"percorso dall'indifferenziazione all'individuazione",d:["percorso dalla non integrazione all'acquisizione del senso di realtà","percorso dalla inorganizzazione all'organizzazione","percorso dalla dipendenza assoluta all'indipendenza"]},
+{q:"Quale autore parla di madre oggetto e madre ambiente?",a:"Winnicott",d:["Kohut","Freud","Fairbairn"]},
+{q:"La funzione materna di sostegno emotivo-affettivo del bambino viene definita da Winnicott:",a:"holding",d:["object presenting","handling","scaffolding"]},
+{q:"Che cosa consente il passaggio dall'illusione al senso di realtà nella teoria di Winnicott?",a:"l'oggetto transizionale",d:["l'oggetto-Sé","l'oggetto parziale","l'oggetto interno"]},
+{q:"Come definisce Winnicott la preoccupazione materna primaria?",a:"preoccupazione materna primaria",d:["livello di frustrazione ottimale","holding","handling"]},
+{q:"Il modo in cui la madre manipola il bambino è definito da Winnicott:",a:"handling",d:["scaffolding","object presenting","holding"]},
+{q:"La funzione della madre di presentare la realtà all'infante in modo graduale e continuo viene definita da Winnicott:",a:"object presenting",d:["scaffolding","handling","holding"]},
+{q:"Quale istanza costituisce secondo Winnicott l'esperienza della soggettività?",a:"il Sé",d:["l'Ego","l'Io","il Super Io"]},
+{q:"Lo stato di 'non esistenza' del paziente viene definito da Winnicott:",a:"Falso Sé",d:["Falso Oggetto","Falso Io","Falsa Persona"]},
+{q:"Quale autore parla di madre sufficientemente buona?",a:"Winnicott",d:["Spitz","Fairbairn","Kohut"]},
+{q:"Secondo Winnicott il ripetuto successo della madre nell'andare incontro al gesto spontaneo dell'infante permette lo sviluppo del:",a:"vero Sé",d:["vero Oggetto","vero Io","vera Persona"]},
+{q:"Quali tra i seguenti stadi NON appartiene alla teoria dello sviluppo emozionale di Winnicott?",a:"differenziazione",d:["integrazione","organizzazione","dipendenza"]},
+{q:"Quale autore parla di odio nel controtransfert?",a:"Winnicott",d:["Freud","Fairbairn","Kohut"]},
+{q:"Quale autore parla di oggetti-Sé?",a:"Kohut",d:["Freud","Winnicott","Klein"]},
+{q:"Secondo Kohut lo sviluppo procede da una fase di:",a:"narcisismo primario assoluto",d:["simbiosi","indifferenziazione","narcisismo patologico"]},
+{q:"Come definisce Kohut la capacità del genitore di fornire delusioni tollerabili dall'equilibrio narcisistico originario del bambino?",a:"livello di frustrazione ottimale",d:["preoccupazione materna primaria","object presenting","holding"]},
+{q:"Come definisce Kohut il primo stadio di sviluppo del Sé?",a:"Sé rudimentale",d:["Sé nucleare","Sé precoce","Sé primario"]},
+{q:"Quando nello sviluppo il bambino riesce a concepire il genitore come oggetto differenziato si crea secondo Kohut:",a:"l'imago paterna idealizzata",d:["il sé grandioso","il vero sé","l'oggetto sé prototipico"]},
+{q:"Secondo Kohut il complesso di Edipo:",a:"deriva dal fallimento delle risposte genitoriali",d:["deriva dalla vulnerabilità costituzionale di alcuni bambini","non esiste","è una tappa dello sviluppo psico-sessuale"]},
+{q:"Che cosa è per Kohut il centro dell'universo psicologico dell'uomo?",a:"Il Sé",d:["il Super Io","l'imago paterna idealizzata","l'Io"]},
+{q:"Che cosa è centrale nella tecnica terapeutica di Kohut?",a:"l'empatia",d:["il sostegno emotivo","l'identificazione","la frustrazione ottimale"]},
+{q:"Quali tra i seguenti obiettivi terapeutici NON appartiene al modello della psicologia del Sé?",a:"liquidare l'energia psichica in eccesso",d:["provare empatia","sviluppare una percezione di stabilità del Sé","acquisire una stima realistica di Sé"]},
+{q:"Quale modello ritiene la patologia frutto dell'indisponibilità degli oggetti reali a fungere da oggetto-Sé per il bambino?",a:"il modello della psicologia del Sé",d:["il modello delle relazioni oggettuali","il modello freudiano","il modello della psicologia dell'Io"]},
+{q:"Con quale tipo di pazienti lavora Kohut?",a:"pazienti narcisistici",d:["pazienti schizofrenici","pazienti nevrastenici","pazienti isterici"]},
+{q:"Freud e Klein propongono un modello di psicopatologia basato sul:",a:"conflitto",d:["blocco evolutivo","fattori costituzionali","deficit ambientale"]},
+{q:"Il modello di psicopatologia basato sulle carenze ambientali viene definito:",a:"modello del deficit",d:["modello del conflitto","modello interpersonale","modello della deprivazione"]},
+{q:"Il modello strutturale si basa su un concetto di psicopatologia che deriva da:",a:"conflitto",d:["blocco evolutivo","deficit ambientale","fattori costituzionali"]},
+{q:"La psicologia dell'Io si basa su un modello di psicopatologia che deriva da:",a:"conflitto",d:["blocco evolutivo","fattori costituzionali","deficit ambientale"]},
+{q:"Il modello di Winnicott si basa su un concetto di psicopatologia che deriva da:",a:"deficit ambientale",d:["conflitto","fattori costituzionali","fattori innati"]},
+{q:"Il modello di Fairbairn si basa su un concetto di psicopatologia che deriva da:",a:"deficit ambientale",d:["conflitto","fattori costituzionali","fattori innati"]},
+{q:"Il modello kleiniano-bioniano si basa su un concetto di psicopatologia che deriva da:",a:"conflitto",d:["blocco evolutivo","fattori costituzionali","deficit ambientale"]},
+{q:"Il modello della psicologia del Sé si basa su un concetto di psicopatologia che deriva da:",a:"deficit ambientale",d:["fattori costituzionali","conflitto","fattori innati"]},
+{q:"Il bambino alla nascita secondo Bion è dominato da:",a:"terrore senza nome",d:["terrore di morte","ansia da separazione","angoscia dell'estraneo"]},
+{q:"Gli elementi beta nella teoria di Bion sono:",a:"protopensieri",d:["metacognizioni","metapensieri","prepensieri"]},
+{q:"Come si chiama secondo Bion la funzione materna di comprendere gli stati emotivi del piccolo, bonificarli e restituirglieli in una forma organizzata?",a:"funzione alfa",d:["funzione di assimilazione","funzione di base","funzione beta"]},
+{q:"Come definisce Bion la capacità materna di immedesimarsi in un pensiero pre-concettuale, empatico, calandosi nei vissuti del piccolo?",a:"reverie",d:["holding","empatia","preoccupazione materna primaria"]},
+{q:"Come definisce Bion le affezioni sensoriali ed emotive grezze, non organizzate in un qualche pensiero?",a:"elementi beta",d:["elementi alfa","elementi gamma","assunti di base"]},
+{q:"Quale tra i seguenti NON è un tipo di relazione tra contenuto e contenitore teorizzata da Bion?",a:"dipendente",d:["conviviale","parassitaria","simbiotica"]},
+{q:"Quale assunto di base nella teoria di Bion dà forma ad un gruppo in cui tutti i membri sono convinti che il sapere, il benessere e la vita si trovino nel leader?",a:"assunto di base di dipendenza",d:["assunto di base di accoppiamento","assunto di base di accomodamento","assunto di base di attacco-fuga"]},
+{q:"Come definisce Bion il gruppo fondato sulla capacità dei membri di utilizzare le proprie risorse e di cooperare per la realizzazione del compito comune?",a:"gruppo di lavoro",d:["gruppo intimo","gruppo analitico","gruppo di assunti di base"]},
+{q:"Quale autore introduce il concetto di barriera di contatto, zona di passaggio dove transitano i processi mentali?",a:"Bion",d:["Kohut","Klein","Stern"]},
+{q:"Gli assunti di base del gruppo secondo Bion sono:",a:"assunto di base di dipendenza, di attacco-fuga e di accoppiamento",d:["assunto di base di dipendenza, di fuga e di accoppiamento","assunto di base di dipendenza, di attacco-fuga e di accomodamento","assunto di base di indipendenza, di attacco-fuga e di accoppiamento"]},
+{q:"Come definisce Bowlby le rappresentazioni mentali di sé e della figura di attaccamento, basati su modelli ripetuti di esperienze relazionali con la madre?",a:"modelli operativi interni",d:["rappresentazioni operative interne","rappresentazioni interne generalizzate","modelli operativi interiorizzati"]},
+{q:"Il comportamento di attaccamento secondo Bowlby si definisce come:",a:"la ricerca di vicinanza dal caregiver nei momenti di stress",d:["la ricerca di vicinanza dal caregiver in tutti i momenti","la ricerca di vicinanza dal caregiver per soddisfare i bisogni di nutrizione","il legame affettivo tra bambino e caregiver"]},
+
+// ── GRUPPO 6 ──
+{q:"Quale autore definisce la madre 'una base sicura'?",a:"Bowlby",d:["Winnicott","Kohut","Fairbairn"]},
+{q:"A che età si sviluppa il legame di attaccamento vero e proprio secondo Bowlby?",a:"tra i 6 e i 18 mesi",d:["tra gli 0 e i 2 mesi","dopo i 18 mesi","tra i 2 e i 6 mesi"]},
+{q:"L'ansia da separazione compare secondo Bowlby intorno a:",a:"8 mesi",d:["3 mesi","24 mesi","18 mesi"]},
+{q:"L'attaccamento secondo Bowlby è una motivazione:",a:"intrinseca",d:["secondaria","appresa","estrinseca"]},
+{q:"Quale autore parla di funzione riflessiva materna?",a:"Fonagy",d:["Winnicott","Bowlby","Stern"]},
+{q:"Quale tra i seguenti stili di attaccamento NON è stato identificato da Bowlby e collaboratori?",a:"attaccamento simbiotico",d:["attaccamento evitante","attaccamento sicuro","attaccamento ansioso-ambivalente"]},
+{q:"Come si chiama la procedura ideata da Ainsworth e collaboratori per valutare l'attaccamento nella prima infanzia?",a:"Strange Situation",d:["Lausanna Trilogue Play","Adult attachment interview","Separation Anxiety Test"]},
+{q:"Come viene definita da Bowlby la capacità della madre di percepire i segnali del bambino e di rispondervi in maniera adeguata?",a:"sensibilità materna",d:["empatia materna","reverie materna","preoccupazione materna primaria"]},
+{q:"Il modello della teoria dell'attaccamento si basa su un concetto di psicopatologia che deriva da:",a:"deficit ambientale",d:["fattori innati","fattori costituzionali","conflitto"]},
+{q:"Come definisce Stern l'esecuzione di comportamenti che esprimono la qualità di un sentimento condiviso, senza tuttavia imitarne l'esatta espressione comportamentale?",a:"sintonizzazione affettiva",d:["sensibilità materna","preoccupazione materna primaria","reverie materna"]},
+{q:"Che cosa costituisce secondo Stern una rappresentazione di una specifica interazione?",a:"una rappresentazione interna generalizzata",d:["uno schema mentale interno","un modello operativo interno","uno script"]},
+{q:"Quale tra i seguenti concetti NON appartiene alla teoria di Stern?",a:"Sé grandioso",d:["Sé emergente","Sé nucleare","Sé verbale"]},
+{q:"Quale autore parla di rappresentazioni di interazioni generalizzate?",a:"Stern",d:["Bion","Bowlby","Klein"]},
+{q:"Quale autore parla di rappresentazioni di 'momento presente'?",a:"Stern",d:["Bion","Bowlby","Klein"]},
+{q:"Quale autore fa parte della corrente dell'Intersoggettività?",a:"Stern",d:["Bowlby","Bion","Mitchell"]},
+{q:"Qual è uno dei concetti principali nella teoria di Stern?",a:"il senso di Sé",d:["l'oggetto Sé","il Sé grandioso","il falso sé"]},
+{q:"La matrice relazionale di Mitchell presta attenzione:",a:"sia ai fattori intrapsichici che ai fattori interpersonali",d:["ai fattori relazionali","ai fattori intrapsichici","ai fattori interpersonali"]},
+{q:"Chi parla di analista come 'schermo opaco'?",a:"Freud",d:["Kohut","Mitchell","Bion"]},
+{q:"Quale corrente rivaluta la soggettività dell'analista?",a:"la prospettiva relazionale",d:["l'Infant Research","la psicologia dell'Io","la psicologia delle relazioni oggettuali"]},
+{q:"Come definisce Ehrenberg la relazione terapeutica?",a:"ai margini dell'intimità",d:["il terzo analitico intersoggettivo","sintonizzazione affettiva","incontro tra soggettività"]},
+{q:"Nella prospettiva relazionale il controtransfert dipende:",a:"dalla soggettività dell'analista",d:["dalla soggettività del paziente","dalla risposta dell'analista al transfert del paziente","dall'identificazione proiettiva"]},
+{q:"In cosa consiste nella prospettiva relazionale il fenomeno dell'enactment?",a:"la messa in atto da parte dell'analista",d:["l'agito da parte dell'analista","la messa in atto da parte del paziente","l'agito da parte del paziente"]},
+{q:"In cosa consiste nella prospettiva relazionale il fenomeno della self-disclosure?",a:"il disvelamento di sé dell'analista",d:["il disvelamento di sé del paziente","la messa in atto da parte dell'analista","la messa in atto da parte del paziente"]},
+{q:"Per quale autore il terzo analitico fa riferimento al complesso di Edipo?",a:"Klein",d:["Mitchell","Freud","Lacan"]},
+{q:"Per quale autore il terzo analitico fa riferimento al Padre?",a:"Lacan",d:["Mitchell","Freud","Klein"]},
+{q:"Per la psicoanalisi relazionale il terzo analitico intersoggettivo è costituito da:",a:"la relazione terapeutica",d:["il padre nella sua dimensione concreta","il complesso di Edipo","la rappresentazione del padre nella mente della madre"]},
+{q:"Secondo quale principio formulato da Beebe e Lachmann i modelli di interazione vengono organizzati sulla base delle violazioni delle aspettative?",a:"il principio di rottura e riparazione",d:["il principio di regolazione attesa","il principio della condivisione di momenti affettivi intensi","il principio di regolazione reciproca"]},
+{q:"Secondo la Bucci il bambino nasce dotato del codice:",a:"sub-simbolico",d:["pre-simbolico","simbolico verbale","simbolico non verbale"]},
+{q:"Secondo quale principio formulato da Beebe e Lachmann le rappresentazioni si formano grazie alla possibilità di prevedere determinate risposte ambientali?",a:"il principio di regolazione attesa",d:["il principio di rottura e riparazione","il principio di regolazione reciproca","il principio della condivisione di momenti affettivi intensi"]},
+{q:"Quale autore parla di codice multiplo?",a:"Bucci",d:["Ogden","Mitchell","Bion"]},
+{q:"Nella prospettiva relazionale il preverbale è:",a:"implicito",d:["preconscio","conscio","inconscio"]},
+{q:"Quale autore intende la relazione madre-bambino come processi di auto-regolazione e regolazione interattiva?",a:"Beebe",d:["Bion","Bowlby","Winnicott"]},
+{q:"Secondo Panizza il trauma:",a:"dissocia mente e corpo",d:["disgrega la personalità","produce la rimozione dell'affetto","scinde la psiche"]},
+{q:"Quale tra i seguenti concetti NON costituisce una critica alla prospettiva relazionale?",a:"ablazione dell'interpersonale",d:["ablazione dell'intrapsichico","eccesso di partecipazione della soggettività dell'analista","ablazione dell'inconscio"]},
+{q:"La psicoanalisi nasce inizialmente come metodo per curare:",a:"la psiconevrosi",d:["la malattia magnetica","la manifestazione isterica","la manifestazione ossessiva compulsiva"]},
+{q:"Quale autore lavora principalmente sull'approfondimento dei meccanismi di difesa?",a:"A. Freud",d:["Mahler","Winnicott","Klein"]},
+{q:"Quale aspetto non fa parte dell'ipnotismo sessuale?",a:"Alla base del sintomo vi è sempre un trauma reale",d:["Questa tecnica aiuta a risolvere i disturbi sessuali","L'ipnotismo sessuale aiuta a ridurre le inibizioni","L'ipnosi aiuta a superare traumi sessuali"]},
+{q:"Quale tra le seguenti affermazioni non fa parte della teoria dell'infantilismo sessuale?",a:"Alla base del sintomo vi è sempre un trauma reale",d:["Alle origini della psiconevrosi si ritrova: uno pseudo ricordo proiettato nell'infanzia","I nevrotici sono definiti da Freud come ammalati di rimozione sessuale","La propensione alla rimozione costituisce un fattore costituzionale"]},
+{q:"Quale principio non caratterizza la tecnica terapeutica di Ferenczi?",a:"Distacco",d:["Principio di distensione","Principio di concessione","Principio di neocatarsi"]},
+{q:"Secondo la Klein il primo meccanismo di difesa messo in atto dal bambino è:",a:"La scissione",d:["L'affascinazione","La catalessi","L'incubazione"]},
+{q:"Quale tra le seguenti non è una fase del metodo ipnotico?",a:"Stato catartico",d:["Preparazione","Valutazione del cambiamento","Trance terapeutico"]},
+{q:"Quale autore parla di modelli operativi interni?",a:"Bowlby",d:["Klein","Breuer","Fechner"]},
+{q:"Nella teoria di Fairbairn quale Io è associato a un oggetto buono?",a:"L'Io libidico",d:["Il Super Io","L'Io nucleare","Il Sé"]},
+{q:"Quale teoria formulò Adler?",a:"Teoria dell'inferiorità organica",d:["Teoria del fenomeno organicistico","Teoria dell'animismo","Teoria della differenziazione"]},
+{q:"Quale tra i seguenti concetti non fa parte della teoria di Kohut?",a:"Oggetto transizionale",d:["Frustrazioni ottimali","Amore oggettuale","Narcisismo"]},
+{q:"Nella teoria di Freud del sogno come si chiama il fenomeno per cui un elemento acquista oltre al suo significato un altro significato?",a:"Condensazione",d:["Diffusione","Intellettualizzazione","Identificazione"]},
+{q:"Che differenza c'è secondo Freud tra i lapsus e la dimenticanza di nomi o parole?",a:"Nei lapsus ci sono due intenzioni positive in conflitto",d:["Nei lapsus entra in gioco il preconscio","La dimenticanza dei nomi rientra tra le disfunzioni temporanee del comportamento","Nei lapsus opera la disgregazione"]},
+{q:"Quale tra i seguenti aspetti NON caratterizza il caso di Dora di Freud?",a:"Analizza il primo caso di fobia",d:["Pone in luce il fenomeno del transfert","Freud mostra che i sintomi sono manifestazioni di conflitti interiori","Mostra in concreto l'analisi dei sogni e del simbolismo sessuale"]},
+{q:"Quale caso clinico di Freud costituisce il primo caso di analisi infantile?",a:"Hans",d:["Luci","Hernst","Dora"]},
+{q:"Quale tra le seguenti affermazioni NON fa parte della teoria del sogno di Freud?",a:"Gli stati emotivi vissuti nel sogno non possono essere assolutamente discordanti con la scena del sogno",d:["Il sogno rappresenta l'aspetto della nostra coscienza durante il sonno","Il sogno era una manifestazione psichica fondamentale","I sogni hanno un loro significato in psicoanalisi"]},
+{q:"Quale tra le seguenti affermazioni relative all'ipnosi non è vera?",a:"Non è possibile instillare un'idea nel paziente in stato ipnotico",d:["L'ipnosi è una condizione molto simile al sonno","Per mandare in trance un soggetto, l'operatore può evocare sensazioni, emozioni ed associazioni mentali","L'ipnosi è una procedura che induce in una persona un'alterazione dello stato di coscienza"]},
+{q:"Quale autore utilizzò il termine dinamica per descrivere i fenomeni psichici in termini energetici?",a:"Fechner",d:["Breuer","Charcot","Klein"]},
+{q:"Quale principio secondo Freud spiega le manifestazioni quali le nevrosi traumatiche, il comportamento del bambino piccolo e il trattamento analitico?",a:"La coazione a ripetere",d:["L'attenzione selettiva","Il principio del piacere","Il principio di costanza"]},
+{q:"Qual è il termine che Duns Scoto utilizza per designare i singoli esseri individuali che derivano dal processo di individuazione?",a:"Haecceitas",d:["Quiddas","Humanitas","Individuus"]},
+{q:"Tra i quadri clinici studiati nel XIX secolo, grande rilievo ebbe lo studio di:",a:"L'automatismo ambulatorio",d:["Il diabete","Le nevrosi","L'anoressia"]},
+{q:"Chi teorizza il terzo analitico intersoggettivo come esito dell'incontro tra gli inconsci di due soggetti?",a:"Ogden",d:["Fechner","Winnicott","Fairbairn"]},
+{q:"Quale tra le seguenti affermazioni NON appartiene al pensiero della Scuola di Nancy sull'ipnosi?",a:"Il fenomeno è prevalentemente legato a suggestione che deriva dalle capacità dell'ipnotista",d:["L'ipnosi era uno stato di accentuazione della suggestionabilità indotta da suggestione","Egli sosteneva che il sonno ipnotico fosse identico al sonno naturale","L'ipnotismo non fosse una condizione patologica riscontrabile solo negli isterici"]},
+{q:"Nella teoria di Freud quale tipo di libido non ha utilizzazione sessuale, ma rimane a presidio dell'Io?",a:"Libido narcisista",d:["Libido infantile","Libido unica","Libido vulnerabile"]},
+{q:"Quale tra i seguenti concetti fa parte del pensiero della Klein?",a:"Fin dalla nascita esistono sentimenti di amore e persecuzione nella relazione con la madre",d:["Il bambino tende a competere con la figura materna","La figura della madre è vista come complementare","Il bambino tende a differenziarsi dalla madre"]},
+{q:"Cosa intendeva Macario per paralisi dinamiche?",a:"Paralisi in assenza di una lesione al sistema nervoso",d:["Paralisi con lesione profonda","Paralisi ambulatoriale","Paralisi cerebrale"]},
+
+// ── GRUPPO 7 ──
+{q:"Quale tra i seguenti NON è un principio della psicologia dinamica secondo Gabbard?",a:"Repressione",d:["Controtransfert","Passato è il prologo","Determinismo psichico"]},
+{q:"Come si definisce nella teoria di Bion l'assunto che dà forma ad un gruppo in cui tutti i membri credono vi sia un nemico da sconfiggere e un leader che li guiderà?",a:"Assunto di attacco di fuga",d:["Assunto di vittoria","Assunto di difesa di gruppo","Assunto di nemico da sconfiggere"]},
+{q:"Con quale termine la Mahler identifica il processo per cui il bambino si differenzia dall'altro?",a:"Separazione",d:["Congiunzione","Differenziazione","Dispersione"]},
+{q:"Per Janet quale è la forma principale di automatismo totale?",a:"La catalessi",d:["Trascrizione automatica","Distrazioni","Suggestione post-ipnotica"]},
+{q:"Quale autore formulò la legge dell'ideodinamismo?",a:"Bernheim",d:["Mesmer","Charcot","Breuer"]},
+{q:"Quale tra i seguenti meccanismi non è coinvolto nell'evoluzione della libido secondo Freud?",a:"Scissione",d:["Traslazione","Rimozione","Sublimazione"]},
+{q:"Quale tra i seguenti tipi di Sé fa parte della teoria di Stern?",a:"Sé Nucleare",d:["Il Sé","L'io rudimentale","Il Super io"]},
+{q:"Quali processi non fanno parte dell'elaborazione primaria del sogno secondo Freud?",a:"Diffusione",d:["Simbolizzazione","Condensazione","Drammatizzazione"]},
+{q:"Per quale autore è centrale il concetto di Adattamento?",a:"Hartmann",d:["Delage","Maury","Hervey de Saint-Denis"]},
+{q:"Quale forma appartiene all'automatismo parziale nella teoria di Janet?",a:"Catalessi e distrazioni",d:["Catalessi e percezioni fisse","Catalessi e privazioni","Catalessi e ipnosi"]},
+{q:"Quale autore introdusse il termine dinamica in psicologia?",a:"Herbart",d:["Mesmer","Gassner","Charcot"]},
+{q:"Le nevrosi isteriche si basano sul processo di:",a:"Conversione",d:["Repressione","Trasposizione","Dispersione"]},
+{q:"Quale tra le seguenti affermazioni rispetto alla terapia ipnotica non è vera nel pensiero di Freud?",a:"L'ipnosi era un metodo adatto a tutti",d:["Bisognava suscitare uno stato profondo d'ipnosi","Per avere successo l'ipnotista doveva avere piena fiducia in se stesso","L'ipnosi agiva solo sui sintomi"]},
+{q:"Quale tra le seguenti affermazioni fa parte della dottrina del trauma sessuale infantile di Freud?",a:"Alla base del sintomo vi è uno pseudo ricordo proiettato nell'infanzia",d:["Il sintomo rimane latente","Il bambino esterna sin da subito il suo malessere","Il bambino ha una grande capacità di superamento del trauma"]},
+{q:"Il modello strutturale deriva da:",a:"Conflitto tra Io, Es e Super Io",d:["Conflitto tra conscio e Super Io","Conflitto tra conscio ed inconscio","Conflitto tra Io rudimentale ed Io nucleare"]},
+{q:"Il modello di psicopatologia basato sul contrasto tra le istanze si chiama:",a:"Modello del conflitto",d:["Modello della scissione","Modello della sublimazione getto","Modello dell'azione dell'oggetto"]},
+{q:"Come si chiama il primo stadio evolutivo del senso di realtà secondo Ferenczi?",a:"Stadio magico-allucinatorio",d:["Stadio simbolico","Stadio animistico","Stadio magico-gestuale"]},
+{q:"In quante fasi si struttura la procedura della Strange Situation?",a:"8",d:["4","6","7"]},
+{q:"In quale fase dello sviluppo l'Io si divide in Io libido, Io anti-libido e Io centrale nella teoria di Fairbairn?",a:"Nello stadio transizionale",d:["Nello stadio proporzionale","Nello stadio occasionale","Nello stadio trasversale"]},
+{q:"Quale tra questi fenomeni fa parte delle disfunzioni temporanee della memoria di Freud?",a:"Smarrimento di oggetti",d:["Azioni sintomatiche abituali","Rotture incidentale di oggetti","Sostituzione di azioni"]},
+{q:"Secondo Briquet, l'isteria era causata da:",a:"Emozioni violente e conflitti",d:["Dipendeva dal contesto in cui si viveva","Era effetto di alcolismo","Carenza di affetto"]},
+{q:"Nella teoria di Freud l'associazione con un luogo analogo visto nella propria esperienza si definisce:",a:"Associazione per somiglianza",d:["Associazione visive","Ricordo del vissuto","Dejà vu"]},
+{q:"Quale tra i seguenti principi NON riguarda la teoria di Kohut?",a:"Disorganizzazione",d:["Empatia","Narcisismo primario assoluto","Frustrazione ottimale"]},
+{q:"Come si chiamano per Winnicott le funzioni materne?",a:"Holding, Handling, Object presenting",d:["Holding Speaking, Crying","Object presenting, Painting, Loving","Handling, Kissing, Speaking"]},
+{q:"Per i primitivi la guarigione poteva avvenire per:",a:"Purificazione o incubazione",d:["Canalizzazione","Rinominazione","Divisione"]},
+{q:"Chi riteneva che ipnosi fosse uno stato di accentuazione delle suggestionabilità indotta da suggestione?",a:"Bernheim",d:["Bowlby","Klein","Charcot"]},
+{q:"Quale tra i seguenti è un archetipo nella teoria di Jung?",a:"L'anima",d:["La natura","La storia","La morte"]},
+{q:"Quale tra le seguenti fasi non fa parte della auto-erotica secondo Freud?",a:"Fase genitale",d:["Fase orale","Fase fallica","Fase di latenza"]},
+{q:"Quale tra i seguenti concetti non costituisce una critica alla prospettiva relazionale?",a:"Ablazione del personale",d:["Ablazione dell'intrapsichico","Ablazione dell'inconscio","La partecipazione dell'analista"]},
+{q:"Nella prima topica di Freud come si chiama quella parte psichica dove risiede ciò che può facilmente essere portato a coscienza spostando la propria attenzione?",a:"Preconscio",d:["Super io","Io","Inconscio"]},
+{q:"Come si definiscono i due diversi contenuti del sogno secondo Freud?",a:"Contenuto manifesto e contenuto latente",d:["Contenuto visibile e contenuto sensibile","Contenuto neutrale e contenuto manifesto","Contenuto primario e contenuto secondario"]},
+{q:"Chi definisce la relazione terapeutica come 'Il margine dell'intimità'?",a:"Ehrenberg",d:["Bernhaim","Charcot","Freud"]},
+{q:"Quali fenomeni sono oggetto di attenzione nell'opera Psicopatologia della vita quotidiana di Freud?",a:"I lapsus",d:["Il metodo catartico","Le nevrosi","I sogni"]},
+{q:"Cosa significa abreazione?",a:"La scarica della reazione emotiva",d:["Lo spostamento nell'inconscio dell'impulso","La rimozione della reazione emotiva","Il ritorno del rimosso"]},
+{q:"Secondo Freud in quale forma di patologia si ritrova la massima aggressività del Super Io nei confronti dell'Io?",a:"Melanconia",d:["Senso di colpa","Istinti di morte","Lutto"]},
+{q:"A quali fenomeni Charcot non ha ricondotto le paralisi dinamiche?",a:"Nevrosi ossessive",d:["Smarrimenti di oggetti","Spostamento d'accento","Amnesie parziali"]},
+{q:"Secondo la Klein il bambino è analizzabile perché:",a:"Anche nel bambino piccolo è possibile il transfert",d:["Anche con il bambino piccolo è possibile il controtransfert","Anche con il bambino piccolo è possibile utilizzare le libere associazioni","Anche con il bambino piccolo è possibile interpretare i sogni"]},
+{q:"Quale tra le seguenti affermazioni sui fattori costituzionali non è vera secondo la teoria delle nevrosi di Freud?",a:"Il fattore costituzionale non ha nessun ruolo nel generare la nevrosi",d:["I fattori costituzionali predispongono alla malattia mentale","I fattori costituzionali contribuiscono ad accentuare l'aggressività dell'Io","In alcuni scritti Kohut dà maggior peso ai fattori costituzionali"]},
+{q:"La divisione conscio, preconscio e inconscio costituisce il modello:",a:"Topografico",d:["Animistico","Realistico","Strutturale"]},
+{q:"Cosa non è determinata dalla coazione a ripetere secondo Freud?",a:"Automatismo",d:["Feticismo","Masochismo","Autolesionismo"]},
+{q:"Quale meccanismo causa i dejà vu?",a:"La rimozione",d:["La censura","La proiezione","La scissione"]},
+{q:"Quale tra i seguenti è un organizzatore psichico individuato da Spitz?",a:"Il sorriso",d:["Il canto","Il linguaggio","La gestualità"]},
+{q:"Quale concetto appartiene alla teoria di Winnicott?",a:"Preoccupazione materna primaria",d:["Il concetto della seduzione sessuale","La dottrina del trauma sessuale immaginario","Il principio di influenza cosmica"]},
+{q:"Quale tra le seguenti affermazioni non caratterizza l'osservazione psicoanalitica?",a:"La presenza di scelte predeterminate da parte dell'osservatore di aspetti specifici del campo da osservare",d:["La definizione di un contesto invariato in cui effettuare l'osservazione","Il carattere interattivo del processo di osservazione","L'assenza di strumenti frapposti nel processo di conoscenza tra osservatore e osservato"]},
+{q:"Quale tra le seguenti affermazioni NON appartiene al pensiero della Scuola di Nancy?",a:"Il fenomeno è prevalentemente legato a suggestione che deriva dalle capacità dell'ipnotista",d:["Si possono ottenere gli stessi risultati attraverso la suggestione in stato di veglia","L'ipnosi non è uno stato speciale o anormale, ma di sonno determinato da suggestione verbale","La distinzione in stadi dell'ipnosi è arbitraria"]},
+{q:"Quale autore formulò la legge dell'Ideodinamismo?",a:"Bernheim",d:["Brown-Sequard","Charcot","Leibnitz"]},
+{q:"Il transfert consiste in:",a:"La traslazione affettiva di sentimenti provati verso i propri genitori sulla figura dell'analista da parte del paziente",d:["la proiezione che il paziente effettua sulla figura dell'analista","la traslazione affettiva di sentimenti provati verso i propri genitori sulla figura del paziente da parte dell'analista","la risposta del paziente al controtransfert dell'analista"]},
+{q:"Per i primitivi la guarigione poteva avvenire per:",a:"Purificazione",d:["Rinominazione","Divisione","Canalizzazione"]},
+{q:"A quali fenomeni Charcot NON ha ricondotto le paralisi dinamiche?",a:"Nevrosi ossessiva",d:["Nevrosi isterica","Traumi psichici","Ipnosi"]},
+{q:"Il concetto di determinismo psichico sostiene che l'uomo sia:",a:"consciamente confuso e inconsciamente controllato",d:["consciamente confuso e consciamente controllato","inconsciamente confuso e inconsciamente controllato","inconsciamente confuso e consciamente controllato"]},
+{q:"Che cosa costituisce nella dottrina freudiana una realizzazione allucinatoria del desiderio?",a:"Sogno",d:["Atteggiamento critico","Libido","Memoria selettiva"]},
+{q:"Secondo Freud il transfert ha sempre un fondo:",a:"Erotico",d:["Realistico","Doloroso","Magico"]},
+{q:"Come si definiscono i sogni in cui le tendenze infantili rimosse promuovono il sogno legandosi ai resti diurni?",a:"Sogni costruiti dal basso",d:["Sogni premonitori","Sogni prevalenti","Sogni falsificati"]},
+{q:"A quale delle seguenti condizioni non erano connesse le nevrosi ossessive?",a:"Ad una conversione somatica di impulso",d:["I sintomi rappresentano la difesa da tutti quegli elementi","Nelle nevrosi ossessive il sintomo può consistere in azioni ossessive","I sintomi svolgono quindi una funzione di compromesso"]},
+{q:"Come chiama Freud il processo mediante cui il soggetto modifica il contenuto del sogno quando lo racconta?",a:"elaborazione secondaria",d:["elaborazione primaria","contenuto latente","contenuto manifesto"]},
+{q:"Il modello strutturale si basa su un modello di psicopatologia di:",a:"Conflitto",d:["Scissione","Finzione","Deficit"]},
+{q:"Freud, in merito al legame affettivo tra il genitore e il figlio, parla di bisogno:",a:"Secondario",d:["Inconscio","Primario","Latente"]},
+{q:"Come definisce Kohut il primo stadio di sviluppo del sé?",a:"Rudimentale",d:["Simbolico","Nucleare","Aggressivo"]},
+{q:"Quale tra i seguenti principi NON riguarda la teoria di Kohut?",a:"Disorganizzazione",d:["Intellettualizzazione","Individuazione","Repressione"]},
+{q:"Quale corrente rivaluta la soggettività dell'analista?",a:"Prospettiva relazionale",d:["Prospettiva strutturale","Prospettiva dinamica","Prospettiva kleiniana"]},
+
+// ── GRUPPO 8 (prime 3 domande dal PDF, le restanti per completare il gruppo) ──
+{q:"Secondo l'approccio dinamico i sintomi sono:",a:"Sono determinati da fattori biologici, psicologici e ambientali",d:["Rappresentano il campanello dall'allarme delle nevrosi e catalessi","Hanno funzione localizzatrice","Possono essere ipotonici"]},
+{q:"Quale tra i seguenti costrutti non fa parte della teoria di Jung?",a:"Inferiorità di organo o Imago paterna idealizzata",d:["La libido","Inconscio personale","Inconscio collettivo"]},
+{q:"Quale tra i seguenti concetti non fa parte della teoria di Kohut?",a:"Oggetto transizionale",d:["Frustrazioni ottimali","Amore oggettuale","Narcisismo"]}
+];
+
+const QSIZE = 60;
+let curQuiz = [], curIdx = 0, answers = [], qTitle = '', lastChunk = -1;
+
+function shuffle(a){ const b=[...a]; for(let i=b.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[b[i],b[j]]=[b[j],b[i]];} return b; }
+
+function buildList(){
+  const n = Math.ceil(ALL.length/QSIZE);
+  const list = document.getElementById('quiz-list');
+  list.innerHTML='';
+  for(let i=0;i<n;i++){
+    const s=i*QSIZE, e=Math.min((i+1)*QSIZE,ALL.length);
+    const btn=document.createElement('button');
+    btn.className='quiz-btn';
+    btn.innerHTML=`Gruppo ${i+1}<div class="sub">${e-s} domande (${s+1}–${e})</div>`;
+    btn.onclick=()=>startQuiz(i);
+    list.appendChild(btn);
+  }
+}
+
+function startQuiz(ci){
+  lastChunk=ci;
+  const s=ci*QSIZE, e=Math.min((ci+1)*QSIZE,ALL.length);
+  curQuiz=ALL.slice(s,e).map(q=>({...q,opts:shuffle([q.a,...q.d])}));
+  qTitle=`Gruppo ${ci+1}`;
+  launch();
+}
+
+function startRandom(){
+  lastChunk=-1;
+  curQuiz=shuffle(ALL).slice(0,QSIZE).map(q=>({...q,opts:shuffle([q.a,...q.d])}));
+  qTitle='Quiz casuale';
+  launch();
+}
+
+function launch(){
+  curIdx=0; answers=new Array(curQuiz.length).fill(null);
+  document.getElementById('home').style.display='none';
+  document.getElementById('results').style.display='none';
+  document.getElementById('quiz-wrap').style.display='block';
+  document.getElementById('quiz-title').textContent=qTitle;
+  document.getElementById('header-info').textContent=qTitle;
+  render();
+}
+
+function render(){
+  const q=curQuiz[curIdx], tot=curQuiz.length;
+  const corr=answers.filter((a,i)=>a===curQuiz[i].a).length;
+  document.getElementById('q-num').textContent=`Domanda ${curIdx+1} di ${tot}`;
+  document.getElementById('q-text').textContent=q.q;
+  document.getElementById('prog-fill').style.width=`${((curIdx+1)/tot)*100}%`;
+  document.getElementById('quiz-score-top').textContent=`${corr} corrette`;
+
+  const ans=answers[curIdx];
+  const optEl=document.getElementById('options');
+  optEl.innerHTML='';
+  q.opts.forEach((opt,i)=>{
+    const btn=document.createElement('button');
+    btn.className='opt';
+    if(ans!==null){
+      btn.classList.add('disabled');
+      if(opt===q.a) btn.classList.add('correct');
+      else if(opt===ans) btn.classList.add('wrong');
+      else btn.classList.add('greyed');
+    }
+    btn.innerHTML=`<span class="opt-letter">${String.fromCharCode(65+i)}</span><span class="opt-text">${opt}</span>`;
+    if(ans===null) btn.onclick=()=>pick(opt);
+    optEl.appendChild(btn);
+  });
+
+  const fb=document.getElementById('feedback');
+  if(ans!==null){
+    fb.innerHTML=ans===q.a
+      ?'<div class="feedback ok">✓ Risposta corretta!</div>'
+      :`<div class="feedback ko">✗ Sbagliato. Risposta corretta: <strong>${q.a}</strong></div>`;
+  } else fb.innerHTML='';
+
+  document.getElementById('btn-prev').disabled=curIdx===0;
+  const nb=document.getElementById('btn-next');
+  nb.disabled=ans===null;
+  nb.textContent=curIdx===curQuiz.length-1?'Vedi risultati →':'Successiva →';
+}
+
+function pick(opt){
+  if(answers[curIdx]!==null) return;
+  answers[curIdx]=opt;
+  render();
+}
+
+function navigate(d){
+  if(d===1&&curIdx===curQuiz.length-1){showResults();return;}
+  curIdx=Math.max(0,Math.min(curQuiz.length-1,curIdx+d));
+  render();
+}
+
+function showResults(){
+  const corr=answers.filter((a,i)=>a!==null&&a===curQuiz[i].a).length;
+  const tot=curQuiz.length, pct=Math.round(corr/tot*100);
+  const msg=pct>=90?'🏆 Eccellente! Ottima preparazione.':pct>=75?'👍 Buon risultato! Continua così.':pct>=50?'📖 Sufficiente. Ripassare i punti deboli.':'📚 Ripassa il materiale e riprova!';
+  document.getElementById('quiz-wrap').style.display='none';
+  document.getElementById('results').style.display='block';
+  document.getElementById('res-score').textContent=`${corr} / ${tot}`;
+  document.getElementById('res-pct').textContent=`${pct}%`;
+  document.getElementById('res-msg').textContent=msg;
+  document.getElementById('header-info').textContent=`${qTitle} — ${pct}%`;
+}
+
+function restartQuiz(){
+  document.getElementById('results').style.display='none';
+  if(lastChunk>=0) startQuiz(lastChunk); else startRandom();
+}
+
+function goHome(){
+  document.getElementById('quiz-wrap').style.display='none';
+  document.getElementById('results').style.display='none';
+  document.getElementById('home').style.display='block';
+  document.getElementById('header-info').textContent='Scienze dell\'Educazione e della Formazione';
+}
+
+buildList();
+</script>
 </body>
 </html>
